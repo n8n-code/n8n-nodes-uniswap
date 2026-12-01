@@ -823,6 +823,30 @@ export const swappingDescription: INodeProperties[] = [
 			}
 		},
 		{
+			"displayName": "X Bridge Swap Enabled",
+			"name": "x-bridge-swap-enabled",
+			"description": "Opts the quote into `BRIDGE_SWAP` routing: a cross-chain trade through one bridge provider where one leg is a Uniswap swap. `BRIDGE_SWAP` and `CHAINED` are separate products: send this header or `x-chained-actions-enabled`, not both. When set to `true`, the request never gets a `CHAINED` quote, even when `BRIDGE_SWAP` can't serve it (for example a swapper outside the rollout, a sell from a wallet without EIP-7702 delegation, an exact-output request, or no route), and with `RELAY` in `bridgeProviders` the response may be a `BRIDGE_SWAP` quote. Direct `BRIDGE` quotes and classic swaps still compete, though a `FASTEST` cross-chain request that could get `BRIDGE_SWAP` runs the full compliance checks. Omitting the header or setting it to `false` never returns `BRIDGE_SWAP`. `BRIDGE_SWAP` is never gas-sponsored.",
+			"default": false,
+			"type": "boolean",
+			"routing": {
+				"request": {
+					"headers": {
+						"x-bridge-swap-enabled": "={{ $value }}"
+					}
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Swapping"
+					],
+					"operation": [
+						"Aggregator Quote"
+					]
+				}
+			}
+		},
+		{
 			"displayName": "X Agent Info",
 			"name": "x-agent-info",
 			"description": "Optional attribution hint for AI-agent traffic; send it if an AI agent built or operates your integration. The value is a JSON object with up to three fields: `decision_origin` (required, exactly `autonomous` or `human_mediated`, case-sensitive), `integration_name` (optional string naming your integration, e.g. `my-trading-bot`), and `version` (optional string identifying your integration's version). Any other key is dropped, never rejected. The raw value must be at most 1024 bytes of printable US-ASCII (`0x20`-`0x7E`), so send non-ASCII text as JSON `\\u` escapes; `integration_name` and `version` are each limited to 256 UTF-16 code units and may not contain control characters, U+2028, U+2029, or U+FFFD. Send the header once: repeated header lines are joined with `, ` and the joined string is what gets parsed, so two complete objects fail as invalid JSON while a single object split across two lines still parses. The header is analytics-only and never affects the request: omitting it, sending it, or sending a value that fails these rules never changes the response status, body, or swap behavior. A value that fails to parse is dropped and reported by the `x-agent-info-status` response header. Never put a user ID, wallet address, email, session token, or API key in these fields.",
@@ -1933,6 +1957,10 @@ export const swappingDescription: INodeProperties[] = [
 				{
 					"name": "CHAINED",
 					"value": "CHAINED"
+				},
+				{
+					"name": "BRIDGE SWAP",
+					"value": "BRIDGE_SWAP"
 				}
 			],
 			"routing": {

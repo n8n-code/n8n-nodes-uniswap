@@ -18,7 +18,7 @@ export const defaultDescription: INodeProperties[] = [
 					"name": "Margin Markets",
 					"value": "Margin Markets",
 					"action": "Discover the margin markets a chain can trade",
-					"description": "The market picker's feed. One row per `(exposureToken, counterToken, direction)`, listing every market serving the pair that is open to new positions, a venue's several markets each on their own, under the `marketId` an `open` on `POST /margin/quote` names.\n\n**Indicative by construction, and that is the point.** Rates move every block, so no listing agrees with a quote taken seconds later. The quote re-reads on chain and stamps its bounds into router calldata, so a stale row costs a re-quote and never a bad execution. That is what makes this endpoint cacheable.\n\n**The ceiling is policy, not a promise.** `maxLeverage` comes from the same policy function the quote refuses on, applied to the same liquidation LTV the support check read and the LTV the venue lends at, so the quote never refuses a leverage under it for the ceiling alone. The router checks health at the leverage swap's fill, though, which pays the pool's price up to its slippage bound rather than the oracle mark, so an `open` or `increaseLeverage` near the ceiling buys only as much as keeps its worst-case fill under it, and `display.leverage` reports the leverage at that fill, while the composite keys refuse it with a 422 `MARGIN_LEVERAGE_EXCEEDS_MAX`. Never recompute it client-side from `lltv`.\n\n**A market's readings follow its USD stablecoin leg.** A venue market is a (collateral, debt) pair, and the same on-chain position is a long of its collateral and a short of its debt, but a USD stablecoin is never the exposure: a volatile collateral against a stablecoin debt is served as its `LONG` row alone, a stablecoin collateral against a volatile debt as its `SHORT` row alone, a stablecoin against a stablecoin as the `LONG` of its collateral, and only a market with no stablecoin leg as both rows. A `SHORT` of a stablecoin against a volatile token would open the volatile token's long, so it is never listed and `POST /margin/quote` refuses it.\n\n**Always paginated**, on the same contract as `GET /orders` and `GET /plans`: `limit` (default and max 20) plus an opaque `cursor` in, `nextCursor` out. There is no unbounded response. Not user-scoped, so there is no `swapper`.\n\n`borrowRate` and `availableBorrowLiquidity` are best-effort per venue and absent rather than zero when unread, since a zero rate and an unread rate are different facts. A venue the quote would refuse (its adapter disallowed on the router, its market identity unreadable, nothing lent against the collateral, or its reserves refusing every open at the block read: a collateral or debt reserve paused, frozen or no longer active, borrowing disabled on the debt, the Aave v4 hub halting the spoke, or the collateral at its supply cap or Aave v4 add cap) is left off the row, and so is an Aave v3 venue whose reserve LTV did not read, since its ceiling cannot be built without it. A row with no venue left is not served.\n\nA failed discovery read is a 503 `MARGIN_MARKET_READ_UNAVAILABLE`, never a 200 with an empty page, and so is a page that a failed Aave v3 reserve read leaves empty.",
+					"description": "The market picker's feed. One row per `(exposureToken, counterToken, direction)`, listing every market serving the pair that is open to new positions, a venue's several markets each on their own, under the `marketId` an `open` on `POST /margin/quote` names.\n\n**Indicative by construction, and that is the point.** Rates move every block, so no listing agrees with a quote taken seconds later. The quote re-reads on chain and stamps its bounds into router calldata, so a stale row costs a re-quote and never a bad execution. That is what makes this endpoint cacheable.\n\n**The ceiling is policy, not a promise.** `maxLeverage` comes from the same policy function the quote refuses on, applied to the same liquidation LTV the support check read and the LTV the venue lends at, so the quote never refuses a leverage under it for the ceiling alone. The router checks health at the leverage swap's fill, though, which pays the pool's price up to its slippage bound rather than the oracle mark, so an `open` or `increaseLeverage` near the ceiling buys only as much as keeps its worst-case fill under it, and `display.leverage` reports the leverage at that fill, while the composite keys refuse it with a 422 `MARGIN_LEVERAGE_EXCEEDS_MAX`. Never recompute it client-side from `lltv`.\n\n**A market's readings follow its USD stablecoin leg.** A venue market is a (collateral, debt) pair, and the same on-chain position is a long of its collateral and a short of its debt, but a USD stablecoin is never the exposure: a volatile collateral against a stablecoin debt is served as its `LONG` row alone, a stablecoin collateral against a volatile debt as its `SHORT` row alone, a stablecoin against a stablecoin as the `LONG` of its collateral, and only a market with no stablecoin leg as both rows. A `SHORT` of a stablecoin against a volatile token would open the volatile token's long, so it is never listed and `POST /margin/quote` refuses it.\n\n**Thin markets are left out unless asked for.** A market that is open to new positions but has less than $100k available to borrow, or a token off the chain's tier list of majors, stablecoins and yield-bearing tokens, is thin. It quotes and opens like any other, but a row lists it only when the request sets `includeThinMarkets=true` or names it in `marketIds`, and it carries `thinReasons`. Thin is judged when the market catalogue was last built, at most about 16 minutes before the response, so its `availableBorrowLiquidity`, read live, can disagree with its tag.\n\n**Always paginated**, on the same contract as `GET /orders` and `GET /plans`: `limit` (default and max 20) plus an opaque `cursor` in, `nextCursor` out. There is no unbounded response. Not user-scoped, so there is no `swapper`.\n\n`borrowRate` and `availableBorrowLiquidity` are best-effort per venue and absent rather than zero when unread, since a zero rate and an unread rate are different facts. A venue the quote would refuse (its adapter disallowed on the router, its market identity unreadable, nothing lent against the collateral, or its reserves refusing every open at the block read: a collateral or debt reserve paused, frozen or no longer active, borrowing disabled on the debt, the Aave v4 hub halting the spoke, or the collateral at its supply cap or Aave v4 add cap) is left off the row, and so is an Aave v3 venue whose reserve LTV did not read, since its ceiling cannot be built without it. A row with no venue left is not served.\n\nA failed discovery read is a 503 `MARGIN_MARKET_READ_UNAVAILABLE`, never a 200 with an empty page, and so is a page that a failed Aave v3 reserve read leaves empty.",
 					"routing": {
 						"request": {
 							"method": "GET",
@@ -59,6 +59,18 @@ export const defaultDescription: INodeProperties[] = [
 						"request": {
 							"method": "GET",
 							"url": "=/margin/positions/activity"
+						}
+					}
+				},
+				{
+					"name": "Margin Positions Pnl Summary",
+					"value": "Margin Positions Pnl Summary",
+					"action": "A wallet's margin PnL on a chain, summed per USD stablecoin",
+					"description": "For server-to-server callers: internal callers authenticate with `x-internal-service-secret`, and no public gateway route serves it.\n\nOne entry in `totals` per USD stablecoin the wallet's positions are quoted in, each summing the `pnl` block `GET /margin/positions` serves for every row quoted in it, `ACTIVE` and finished alike. Amounts are signed raw units of that entry's `quoteToken`, not USD: the caller prices them. Fees, price impact and interest are already inside them.\n\n**Read from the position store, not a walk of the wallet's accounts.** The `ACTIVE` rows' accounts alone are read on chain, beside their markets' marks, and valued as the positions tab values them; the finished rows are summed from the store. A position opened in the last few seconds is not counted until the store indexes it.\n\n**Rows left out are counted, never silently dropped.** `skipped` carries one entry per status and reason: a row quoted in a volatile token, one whose PnL the store does not hold or that could not be derived on this call, an `ACTIVE` row holding no collateral on chain (a close not yet indexed), and one whose venue read failed. A call never serves part of a sum otherwise: a store failure, or every `ACTIVE` row's venue read failing, is a 503, and a wallet with more than 1,000 finished rows on the chain is a 422 `MARGIN_POSITION_ROW_CAP_EXCEEDED`.",
+					"routing": {
+						"request": {
+							"method": "GET",
+							"url": "=/margin/positions/pnl-summary"
 						}
 					}
 				}
@@ -408,13 +420,38 @@ export const defaultDescription: INodeProperties[] = [
 		{
 			"displayName": "Market Ids",
 			"name": "marketIds",
-			"description": "Comma-separated market ids as `venueMarkets[].marketId` carries them, 1-20, e.g. to resolve a shared link to its row. Keeps a row when any of its venue markets is listed, and the row keeps all of them, so it can come back on both its LONG and SHORT readings. Combines with every other filter and pages through `cursor` like an unfiltered listing. An id the catalogue does not list matches nothing rather than failing; one that is not 32 bytes of hex, or more than 20 ids, is a 400.",
+			"description": "Comma-separated market ids as `venueMarkets[].marketId` carries them, 1-20, e.g. to resolve a shared link to its row. Keeps a row when any of its venue markets is listed, and the row keeps all of them, so it can come back on both its LONG and SHORT readings. Combines with every other filter and pages through `cursor` like an unfiltered listing. Naming market ids lists thin markets too, as `includeThinMarkets` does. An id the catalogue does not list matches nothing rather than failing; one that is not 32 bytes of hex, or more than 20 ids, is a 400.",
 			"default": "",
 			"type": "string",
 			"routing": {
 				"send": {
 					"type": "query",
 					"property": "marketIds",
+					"value": "={{ $value }}",
+					"propertyInDotNotation": false
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Default"
+					],
+					"operation": [
+						"Margin Markets"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "Include Thin Markets",
+			"name": "includeThinMarkets",
+			"description": "Lists thin markets beside the rest, each with its `thinReasons`. Defaults to false, which leaves them out. Send the same value on every page: the cursor does not carry it. A value other than `true` or `false` is a 400.",
+			"default": false,
+			"type": "boolean",
+			"routing": {
+				"send": {
+					"type": "query",
+					"property": "includeThinMarkets",
 					"value": "={{ $value }}",
 					"propertyInDotNotation": false
 				}
@@ -1128,6 +1165,236 @@ export const defaultDescription: INodeProperties[] = [
 					],
 					"operation": [
 						"Margin Position Activity"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "GET /margin/positions/pnl-summary",
+			"name": "operation",
+			"type": "notice",
+			"typeOptions": {
+				"theme": "info"
+			},
+			"default": "",
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Default"
+					],
+					"operation": [
+						"Margin Positions Pnl Summary"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "Swapper",
+			"name": "swapper",
+			"required": true,
+			"description": "The wallet whose positions to sum.",
+			"default": "",
+			"type": "string",
+			"routing": {
+				"send": {
+					"type": "query",
+					"property": "swapper",
+					"value": "={{ $value }}",
+					"propertyInDotNotation": false
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Default"
+					],
+					"operation": [
+						"Margin Positions Pnl Summary"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "Chain ID",
+			"name": "chainId",
+			"required": true,
+			"description": "The chain the positions live on. A chain margin does not serve is a 400 `MARGIN_MARKET_NOT_SUPPORTED`.",
+			"default": 1,
+			"type": "options",
+			"options": [
+				{
+					"name": "1",
+					"value": 1
+				},
+				{
+					"name": "10",
+					"value": 10
+				},
+				{
+					"name": "56",
+					"value": 56
+				},
+				{
+					"name": "130",
+					"value": 130
+				},
+				{
+					"name": "137",
+					"value": 137
+				},
+				{
+					"name": "143",
+					"value": 143
+				},
+				{
+					"name": "196",
+					"value": 196
+				},
+				{
+					"name": "324",
+					"value": 324
+				},
+				{
+					"name": "480",
+					"value": 480
+				},
+				{
+					"name": "1868",
+					"value": 1868
+				},
+				{
+					"name": "4217",
+					"value": 4217
+				},
+				{
+					"name": "4326",
+					"value": 4326
+				},
+				{
+					"name": "4663",
+					"value": 4663
+				},
+				{
+					"name": "5042",
+					"value": 5042
+				},
+				{
+					"name": "8453",
+					"value": 8453
+				},
+				{
+					"name": "10143",
+					"value": 10143
+				},
+				{
+					"name": "42161",
+					"value": 42161
+				},
+				{
+					"name": "42220",
+					"value": 42220
+				},
+				{
+					"name": "43114",
+					"value": 43114
+				},
+				{
+					"name": "57073",
+					"value": 57073
+				},
+				{
+					"name": "59144",
+					"value": 59144
+				},
+				{
+					"name": "81457",
+					"value": 81457
+				},
+				{
+					"name": "99901",
+					"value": 99901
+				},
+				{
+					"name": "7777777",
+					"value": 7777777
+				},
+				{
+					"name": "1301",
+					"value": 1301
+				},
+				{
+					"name": "84532",
+					"value": 84532
+				},
+				{
+					"name": "11155111",
+					"value": 11155111
+				}
+			],
+			"routing": {
+				"send": {
+					"type": "query",
+					"property": "chainId",
+					"value": "={{ $value }}",
+					"propertyInDotNotation": false
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Default"
+					],
+					"operation": [
+						"Margin Positions Pnl Summary"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "X Agent Info",
+			"name": "x-agent-info",
+			"description": "Optional attribution hint for AI-agent traffic; send it if an AI agent built or operates your integration. The value is a JSON object with up to three fields: `decision_origin` (required, exactly `autonomous` or `human_mediated`, case-sensitive), `integration_name` (optional string naming your integration, e.g. `my-trading-bot`), and `version` (optional string identifying your integration's version). Any other key is dropped, never rejected. The raw value must be at most 1024 bytes of printable US-ASCII (`0x20`-`0x7E`), so send non-ASCII text as JSON `\\u` escapes; `integration_name` and `version` are each limited to 256 UTF-16 code units and may not contain control characters, U+2028, U+2029, or U+FFFD. Send the header once: repeated header lines are joined with `, ` and the joined string is what gets parsed, so two complete objects fail as invalid JSON while a single object split across two lines still parses. The header is analytics-only and never affects the request: omitting it, sending it, or sending a value that fails these rules never changes the response status, body, or swap behavior. A value that fails to parse is dropped and reported by the `x-agent-info-status` response header. Never put a user ID, wallet address, email, session token, or API key in these fields.",
+			"default": "{\"decision_origin\":\"autonomous\",\"integration_name\":\"my-trading-bot\",\"version\":\"1.4.0\"}",
+			"type": "string",
+			"routing": {
+				"request": {
+					"headers": {
+						"x-agent-info": "={{ $value }}"
+					}
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Default"
+					],
+					"operation": [
+						"Margin Positions Pnl Summary"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "API Key (Header)",
+			"name": "security_apikey",
+			"type": "string",
+			"default": "",
+			"description": "API key for apiKey (header: x-api-key)",
+			"required": false,
+			"routing": {
+				"request": {
+					"headers": {
+						"x-api-key": "={{ $value }}"
+					}
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Default"
+					],
+					"operation": [
+						"Margin Positions Pnl Summary"
 					]
 				}
 			}
