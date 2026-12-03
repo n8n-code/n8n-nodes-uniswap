@@ -777,7 +777,7 @@ export const swappingDescription: INodeProperties[] = [
 		{
 			"displayName": "X Universal Router Swapsteps",
 			"name": "x-universal-router-swapsteps",
-			"description": "Opts the request into Universal Router SwapSteps mode. Additive and opt-in: when set to `true`, the response's `ClassicQuote` may include a `swapSteps[]` array describing the Universal Router step sequence (the inputs to `SwapRouter.encodeSwaps`). The field is only populated when the GuideStar quoter wins the hybrid quote race (currently `EXACT_INPUT`; broader coverage will follow once UniRoute's transformer ships). Omitting or setting `false` preserves the existing response shape.",
+			"description": "Opts the request into Universal Router SwapSteps mode. Additive and opt-in: when set to `true`, the response's `ClassicQuote` may include a `swapSteps[]` array describing the Universal Router step sequence (the inputs to `SwapRouter.encodeSwaps`). The field is only populated when the GuideStar quoter wins the hybrid quote race (broader coverage will follow once UniRoute's transformer ships). Omitting or setting `false` preserves the existing response shape.",
 			"default": false,
 			"type": "boolean",
 			"routing": {
