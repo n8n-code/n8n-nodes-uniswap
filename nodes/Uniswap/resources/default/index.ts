@@ -345,7 +345,7 @@ export const defaultDescription: INodeProperties[] = [
 		{
 			"displayName": "Cursor",
 			"name": "cursor",
-			"description": "Opaque. Echo `nextCursor` back verbatim to get the following page. A KEYSET cursor over the row order, not an offset: the catalogue is rebuilt on a timer, and an offset taken against one build silently skips or repeats rows against the next. A cursor that is not base64 is a 400 `RequestValidationError`; one that is base64 but does not parse is a 400 `MARGIN_INVALID_CURSOR`. Neither restarts at page one, which would loop a client forever.",
+			"description": "Opaque. Echo `nextCursor` back verbatim to get the following page. A KEYSET cursor over the row order (see `MarginMarketsResponse`), not an offset. The market catalogue is rebuilt on a timer with fresh liquidity, which can re-rank rows, so a client paging across a rebuild can skip or repeat a row. A cursor that is not base64 is a 400 `RequestValidationError`; one that is base64 but does not parse, including one issued for an earlier row order, is a 400 `MARGIN_INVALID_CURSOR`. Neither restarts at page one, which would loop a client forever.",
 			"default": "",
 			"type": "string",
 			"routing": {

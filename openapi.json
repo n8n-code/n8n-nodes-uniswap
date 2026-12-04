@@ -2234,7 +2234,7 @@
             "name": "cursor",
             "in": "query",
             "required": false,
-            "description": "Opaque. Echo `nextCursor` back verbatim to get the following page. A KEYSET cursor over the row order, not an offset: the catalogue is rebuilt on a timer, and an offset taken against one build silently skips or repeats rows against the next. A cursor that is not base64 is a 400 `RequestValidationError`; one that is base64 but does not parse is a 400 `MARGIN_INVALID_CURSOR`. Neither restarts at page one, which would loop a client forever.",
+            "description": "Opaque. Echo `nextCursor` back verbatim to get the following page. A KEYSET cursor over the row order (see `MarginMarketsResponse`), not an offset. The market catalogue is rebuilt on a timer with fresh liquidity, which can re-rank rows, so a client paging across a rebuild can skip or repeat a row. A cursor that is not base64 is a 400 `RequestValidationError`; one that is base64 but does not parse, including one issued for an earlier row order, is a 400 `MARGIN_INVALID_CURSOR`. Neither restarts at page one, which would loop a client forever.",
             "schema": {
               "type": "string"
             }
@@ -9933,7 +9933,16 @@
             "$ref": "#/components/schemas/tokenAmount"
           },
           "tokenOutAmount": {
-            "$ref": "#/components/schemas/tokenAmount"
+            "$ref": "#/components/schemas/tokenAmount",
+            "description": "The amount of tokenOut this step is expected to produce. On a UniswapX order step (DUTCH_V2, DUTCH_V3, PRIORITY) it is the expected fill, which can exceed what the signed order starts at: see tokenOutStartAmount. Once the step completes, it is the amount the step produced."
+          },
+          "tokenOutStartAmount": {
+            "$ref": "#/components/schemas/tokenAmount",
+            "description": "UniswapX order steps only. The amount of tokenOut the signed order pays the swapper at the start of its auction. It can sit below tokenOutAmount by a price buffer, which the order's filler is expected to win back."
+          },
+          "tokenOutMinAmount": {
+            "$ref": "#/components/schemas/tokenAmount",
+            "description": "UniswapX order steps only. The least amount of tokenOut the signed order can pay the swapper."
           },
           "swapper": {
             "$ref": "#/components/schemas/senderWalletAddress"
@@ -10591,7 +10600,7 @@
             "description": "Absent on the last page, which is how a client knows to stop. Present means more rows exist, never that the next page is non-empty."
           }
         },
-        "description": "A page of markets. Rows are in a total order over (exposureToken, counterToken, direction), so a token's rows are contiguous and a cursor resolves to the same row across a catalogue rebuild."
+        "description": "A page of markets, deepest first: rows are ranked by the debt liquidity, in USD, of the row's deepest listed market when the market catalogue was last built, a liquidity that could not be valued counting as none, then by (exposureToken, counterToken, direction). A rebuild of the catalogue can re-rank rows between two pages."
       },
       "MarginAssetPair": {
         "type": "object",
@@ -11116,7 +11125,7 @@
       },
       "MarginPositionsResponse": {
         "type": "object",
-        "description": "A page of positions. Rows are in a total order over (exposureToken, counterToken, direction), the same order the markets feed uses.",
+        "description": "A page of positions. Rows are in a total order over (subId, venue, exposureToken, counterToken, direction).",
         "properties": {
           "requestId": {
             "type": "string"
