@@ -6583,7 +6583,7 @@
         "x-internal": true,
         "title": "Bridge Swap Quote",
         "type": "object",
-        "description": "A bridge whose fill also runs a swap, so one deposit buys or sells across chains. `output.minimumAmount` is the minimum the recipient receives. Run `deposit` directly where you can. Sent to `/swap`, `/swap_7702` or `/check_approval`, the stored quote is served as issued; a sell's `BATCH` goes only to `/swap_7702`, which rebuilds its approvals from the swapper's current allowances. The request fails if the quote is older than 15 minutes or doesn't match the one `/quote` returned (400). `/swap_5792` and `/swap_4337` do not accept it.",
+        "description": "A bridge whose fill also runs a swap, so one deposit buys or sells across chains. `output.minimumAmount` is the minimum the recipient receives. Run `deposit` directly where you can. Sent to `/swap`, `/swap_7702` or `/check_approval`, the stored quote is served as issued; a `BATCH` goes only to `/swap_7702`, which rebuilds its approvals from the swapper's current allowances. The request fails if the quote is older than 15 minutes or doesn't match the one `/quote` returned (400). `/swap_5792` and `/swap_4337` do not accept it.",
         "properties": {
           "quoteId": {
             "$ref": "#/components/schemas/quoteId"
@@ -6656,7 +6656,7 @@
       "BridgeSwapDeposit": {
         "x-internal": true,
         "type": "object",
-        "description": "How the swapper starts the trade. TRANSACTION: send `transaction`, after approving `approvalSpender` if set. BATCH: run `calls` as one batch from the swapper's wallet that reverts entirely if any call fails: an EIP-7702 batch with no try or can-revert mode, or `wallet_sendCalls` with `atomicRequired: true`. Do not send them as separate transactions: between calls the swap output sits in the bridge provider's router, where anyone can take it. `/swap_7702` encodes the calls for the Uniswap EIP-7702 delegate; wallets delegated elsewhere run `calls` through their own batch, under the same rule.",
+        "description": "How the swapper starts the trade. A sell is BATCH. A buy from a wallet `walletExecutionContext` declares as EIP-7702 on the origin chain is BATCH, or TRANSACTION when its delegation can't be read; any other buy is TRANSACTION. TRANSACTION: send `transaction`, after approving `approvalSpender` for at least the input amount if set. BATCH: a buy's `calls` reset the allowance to 0 for a token that requires it and approve the deposit's target (an unlimited approval), each only when the wallet's allowance is short, then deposit; a sell's approve, swap, then deposit. Run `calls` as one batch from the swapper's wallet that reverts entirely if any call fails: an EIP-7702 batch with no try or can-revert mode, or `wallet_sendCalls` with `atomicRequired: true`. Do not send them as separate transactions: between calls the swap output sits in the bridge provider's router, where anyone can take it. `/swap_7702` encodes the calls for the Uniswap EIP-7702 delegate; wallets delegated elsewhere run `calls` through their own batch, under the same rule.",
         "properties": {
           "type": {
             "type": "string",
@@ -11169,7 +11169,8 @@
         "enum": [
           "MORPHO",
           "AAVE_V3",
-          "AAVE_V4"
+          "AAVE_V4",
+          "COMPOUND_V3"
         ],
         "description": "A lending venue the position can be held at."
       },
