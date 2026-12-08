@@ -345,7 +345,7 @@ export const defaultDescription: INodeProperties[] = [
 		{
 			"displayName": "Cursor",
 			"name": "cursor",
-			"description": "Opaque. Echo `nextCursor` back verbatim to get the following page. A KEYSET cursor over the row order (see `MarginMarketsResponse`), not an offset. The market catalogue is rebuilt on a timer with fresh liquidity, which can re-rank rows, so a client paging across a rebuild can skip or repeat a row. A cursor that is not base64 is a 400 `RequestValidationError`; one that is base64 but does not parse, including one issued for an earlier row order, is a 400 `MARGIN_INVALID_CURSOR`. Neither restarts at page one, which would loop a client forever.",
+			"description": "Opaque. Echo `nextCursor` back verbatim, with the same `sort`, to get the following page. A KEYSET cursor over the order `sort` names (see `MarginMarketsResponse`), not an offset. The market catalogue is rebuilt on a timer with fresh liquidity and LTVs, which can re-rank rows, so a client paging across a rebuild can skip or repeat a row. A cursor that is not base64 is a 400 `RequestValidationError`; one that is base64 but does not parse, including one issued for an earlier row order or under another `sort`, is a 400 `MARGIN_INVALID_CURSOR`. Neither restarts at page one, which would loop a client forever.",
 			"default": "",
 			"type": "string",
 			"routing": {
@@ -452,6 +452,41 @@ export const defaultDescription: INodeProperties[] = [
 				"send": {
 					"type": "query",
 					"property": "includeThinMarkets",
+					"value": "={{ $value }}",
+					"propertyInDotNotation": false
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Default"
+					],
+					"operation": [
+						"Margin Markets"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "Sort",
+			"name": "sort",
+			"description": "The order rows come in, each descending. `LIQUIDITY`, the default, serves the deepest rows first; `MAX_LEVERAGE` the rows going furthest first. See `MarginMarketsSort`. Send the same value on every page: a cursor issued under another `sort` is a 400 `MARGIN_INVALID_CURSOR`. Any other value is a 400.",
+			"default": "LIQUIDITY",
+			"type": "options",
+			"options": [
+				{
+					"name": "LIQUIDITY",
+					"value": "LIQUIDITY"
+				},
+				{
+					"name": "MAX LEVERAGE",
+					"value": "MAX_LEVERAGE"
+				}
+			],
+			"routing": {
+				"send": {
+					"type": "query",
+					"property": "sort",
 					"value": "={{ $value }}",
 					"propertyInDotNotation": false
 				}

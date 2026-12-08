@@ -2234,7 +2234,7 @@
             "name": "cursor",
             "in": "query",
             "required": false,
-            "description": "Opaque. Echo `nextCursor` back verbatim to get the following page. A KEYSET cursor over the row order (see `MarginMarketsResponse`), not an offset. The market catalogue is rebuilt on a timer with fresh liquidity, which can re-rank rows, so a client paging across a rebuild can skip or repeat a row. A cursor that is not base64 is a 400 `RequestValidationError`; one that is base64 but does not parse, including one issued for an earlier row order, is a 400 `MARGIN_INVALID_CURSOR`. Neither restarts at page one, which would loop a client forever.",
+            "description": "Opaque. Echo `nextCursor` back verbatim, with the same `sort`, to get the following page. A KEYSET cursor over the order `sort` names (see `MarginMarketsResponse`), not an offset. The market catalogue is rebuilt on a timer with fresh liquidity and LTVs, which can re-rank rows, so a client paging across a rebuild can skip or repeat a row. A cursor that is not base64 is a 400 `RequestValidationError`; one that is base64 but does not parse, including one issued for an earlier row order or under another `sort`, is a 400 `MARGIN_INVALID_CURSOR`. Neither restarts at page one, which would loop a client forever.",
             "schema": {
               "type": "string"
             }
@@ -2279,6 +2279,15 @@
             "schema": {
               "type": "boolean",
               "default": false
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "The order rows come in, each descending. `LIQUIDITY`, the default, serves the deepest rows first; `MAX_LEVERAGE` the rows going furthest first. See `MarginMarketsSort`. Send the same value on every page: a cursor issued under another `sort` is a 400 `MARGIN_INVALID_CURSOR`. Any other value is a 400.",
+            "schema": {
+              "$ref": "#/components/schemas/MarginMarketsSort"
             }
           },
           {
@@ -10460,6 +10469,15 @@
         ],
         "description": "Which side of the pair the position is exposed to. `LONG` borrows the counter token and buys the exposure token, so collateral is the exposure token and debt is the counter token. `SHORT` borrows the exposure token and sells it for the counter token, so collateral is the counter token and debt is the exposure token. The market is always addressed in trader terms: a client never sends a collateral/debt pair and never reorders `exposureToken`/`counterToken` to mean short."
       },
+      "MarginMarketsSort": {
+        "type": "string",
+        "enum": [
+          "LIQUIDITY",
+          "MAX_LEVERAGE"
+        ],
+        "default": "LIQUIDITY",
+        "description": "The order `GET /margin/markets` serves its rows in, read from the market catalogue as it was last built, at most about 16 minutes before the response. `LIQUIDITY` ranks a row by the debt liquidity, in USD, of its deepest listed market, a liquidity that could not be valued counting as none. `MAX_LEVERAGE` ranks it by the `maxLeverage` of its listed market going furthest, computed as `maxLeverage` is from the market's `lltv` and the borrow LTV the index holds for it, then as `LIQUIDITY`; a market on a venue lending below its `lltv` (Aave v3, SparkLend, Compound v3) whose borrow LTV the index does not hold counts as going no distance. The row's served `maxLeverage` is read live, so it can disagree with the rank it was ordered by."
+      },
       "MarginMarketRow": {
         "type": "object",
         "description": "One row per (exposureToken, counterToken, direction). A venue market is a (collateral, debt) pair, read as a long of its collateral and a short of its debt except that a USD stablecoin is never the exposure unless both legs are one (served as the LONG of its collateral), so a market with one or two stablecoin legs produces one row, and shorting a token is only ever expressible as a market whose debt it is. A market of two volatile tokens is listed in both readings under the same `marketId`, and a quote names the reading in its own `direction`, `exposureToken` and `counterToken`. Carries no `oraclePrice`: a mark belongs to a VENUE's oracle and two venues on one market need not agree, so a row-level price is a number no venue necessarily quoted. Carries no `feeBps` either: a pool fee tier is not a cost, since a 5bps pool with thin liquidity fills worse than a 30bps pool with depth. `effectivePrice` on a quote answers that, carrying the fee and the impact together.",
@@ -10550,7 +10568,7 @@
           "collateralRate": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "Simple annual rate the venue pays on the collateral, 18-decimal fixed point, never negative: the collateral reserve's liquidity rate on `AAVE_V3`, the hub asset's supply rate on `AAVE_V4`, and `\"0\"` on `MORPHO`, which lends none of the collateral. Read with `borrowRate`. Absent when the read failed, which is not a rate of zero."
+            "description": "Simple annual rate the venue pays on the collateral, 18-decimal fixed point, never negative: the collateral reserve's liquidity rate on `AAVE_V3` and `SPARK_LEND`, the hub asset's supply rate on `AAVE_V4`, and `\"0\"` on `MORPHO`, which lends none of the collateral. Read with `borrowRate`. Absent when the read failed, which is not a rate of zero."
           },
           "effectiveRate": {
             "type": "string",
@@ -10559,7 +10577,7 @@
           },
           "availableBorrowLiquidity": {
             "type": "string",
-            "description": "What the venue can actually lend, in raw debt-token units. On Aave this is `min(virtual balance, borrow cap - debt - the interest that debt can accrue in 912 s)`: the cap usually binds first, so the balance alone overstates it. On `AAVE_V4` it is the hub's `getAssetLiquidity` for the debt asset, held under what the spoke's draw cap still lets it draw once the interest its owed debt, premium included, can accrue in 912 s is set aside. Absent when the read failed."
+            "description": "What the venue can actually lend, in raw debt-token units. On Aave this is `min(virtual balance, borrow cap - debt - the interest that debt can accrue in 912 s)`: the cap usually binds first, so the balance alone overstates it. `SPARK_LEND`'s Pool keeps no virtual balance, so there the balance is the debt token its aToken holds. On `AAVE_V4` it is the hub's `getAssetLiquidity` for the debt asset, held under what the spoke's draw cap still lets it draw once the interest its owed debt, premium included, can accrue in 912 s is set aside. Absent when the read failed."
           },
           "marketId": {
             "$ref": "#/components/schemas/marginMarketId",
@@ -10600,7 +10618,7 @@
             "description": "Absent on the last page, which is how a client knows to stop. Present means more rows exist, never that the next page is non-empty."
           }
         },
-        "description": "A page of markets, deepest first: rows are ranked by the debt liquidity, in USD, of the row's deepest listed market when the market catalogue was last built, a liquidity that could not be valued counting as none, then by (exposureToken, counterToken, direction). A rebuild of the catalogue can re-rank rows between two pages."
+        "description": "A page of markets in the order the request's `sort` names (see `MarginMarketsSort`), deepest first by default, ties falling to (exposureToken, counterToken, direction). Each order is read from the market catalogue as it was last built, so a rebuild of the catalogue can re-rank rows between two pages."
       },
       "MarginAssetPair": {
         "type": "object",
@@ -11170,7 +11188,8 @@
           "MORPHO",
           "AAVE_V3",
           "AAVE_V4",
-          "COMPOUND_V3"
+          "COMPOUND_V3",
+          "SPARK_LEND"
         ],
         "description": "A lending venue the position can be held at."
       },
@@ -12425,7 +12444,7 @@
           },
           "liquidationBonus": {
             "$ref": "#/components/schemas/marginFixedPoint18",
-            "description": "The extra fraction of collateral a liquidator receives when the position is liquidated, as a WAD fraction (`\"50000000000000000\"` is 5%). The penalty on the collateral seized is this times the debt repaid, valued at `oraclePrice`. The market the quote opens on; legs liquidate independently, as with `liquidationPrice`. `AAVE`: the reserve's bonus, or the e-mode category's when the account is in one that lists the collateral. `MORPHO`: the market's liquidation incentive factor less one. `AAVE_V4`: the bonus at a health factor just below 1, the lowest it pays, because it grows as the health factor falls. `COMPOUND_V3`: always absent, because Compound pays no liquidation bonus. Its liquidation, an absorb, seizes all of the position's collateral, values it at the comet's price times the collateral's liquidation factor, and credits the value over the debt to the position's account as base-token supply, which the owner keeps; the penalty is one less that factor, taken on all of the collateral rather than on the debt repaid. Absent when the venue states none or the read failed, which is not zero. Absent on `close`."
+            "description": "The extra fraction of collateral a liquidator receives when the position is liquidated, as a WAD fraction (`\"50000000000000000\"` is 5%). The penalty on the collateral seized is this times the debt repaid, valued at `oraclePrice`. The market the quote opens on; legs liquidate independently, as with `liquidationPrice`. `AAVE` and `SPARK_LEND`: the reserve's bonus, or the e-mode category's when the account is in one that lists the collateral. `MORPHO`: the market's liquidation incentive factor less one. `AAVE_V4`: the bonus at a health factor just below 1, the lowest it pays, because it grows as the health factor falls. `COMPOUND_V3`: always absent, because Compound pays no liquidation bonus. Its liquidation, an absorb, seizes all of the position's collateral, values it at the comet's price times the collateral's liquidation factor, and credits the value over the debt to the position's account as base-token supply, which the owner keeps; the penalty is one less that factor, taken on all of the collateral rather than on the debt repaid. Absent when the venue states none or the read failed, which is not zero. Absent on `close`."
           },
           "healthFactor": {
             "$ref": "#/components/schemas/marginFixedPoint18",
