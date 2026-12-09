@@ -25,6 +25,18 @@ export const marginDescription: INodeProperties[] = [
 							"url": "=/margin/quote"
 						}
 					}
+				},
+				{
+					"name": "Margin Encode",
+					"value": "Margin Encode",
+					"action": "Encode a margin transaction",
+					"description": "Returns the transaction that executes a margin quote: the calldata for the margin router, with its gas limit and gas price. It is the margin counterpart of `POST /swap`, and replaces `POST /plan` for a quote that needs one transaction.\n\nPass the `POST /margin/quote` response as `marginQuote`, unmodified. The quote is re-priced against the chain with the same checks `POST /plan` runs, so a quote the market has moved away from is refused rather than encoded.\n\nOnly a quote with no `execution.funding` is accepted: the wallet must already hold the position's collateral token on the position's chain. A quote with funding is refused with `MARGIN_FUNDING_NOT_SUPPORTED`.\n\nWhen the quote carried `permitData`, sign it and pass it back with the `signature`. Without them, a wallet whose Permit2 allowance for the margin router does not cover the deposit is refused with `MARGIN_PERMIT_REQUIRED`.\n\nOn an open, this call allocates the position's `subId` and holds it until five minutes after `deadline`, so that two opens in flight for one wallet never share a sub-account. The hold is keyed on the quote's `requestId`: encoding the same quote again returns the same `subId` under the same hold, while each new quote's encode takes another. Call it when the user confirms, not on every quote refresh: a caller holding four unsent opens on one wallet, or eight live holds on it, counting those of its `POST /plan` opens, is refused with a 429 `MARGIN_SUBID_CLAIMS_PER_OWNER_EXCEEDED` until one lapses or lands on chain.",
+					"routing": {
+						"request": {
+							"method": "POST",
+							"url": "=/margin/encode"
+						}
+					}
 				}
 			],
 			"default": ""
@@ -109,6 +121,225 @@ export const marginDescription: INodeProperties[] = [
 					],
 					"operation": [
 						"Margin Quote"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "POST /margin/encode",
+			"name": "operation",
+			"type": "notice",
+			"typeOptions": {
+				"theme": "info"
+			},
+			"default": "",
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Margin"
+					],
+					"operation": [
+						"Margin Encode"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "X Agent Info",
+			"name": "x-agent-info",
+			"description": "Optional attribution hint for AI-agent traffic; send it if an AI agent built or operates your integration. The value is a JSON object with up to three fields: `decision_origin` (required, exactly `autonomous` or `human_mediated`, case-sensitive), `integration_name` (optional string naming your integration, e.g. `my-trading-bot`), and `version` (optional string identifying your integration's version). Any other key is dropped, never rejected. The raw value must be at most 1024 bytes of printable US-ASCII (`0x20`-`0x7E`), so send non-ASCII text as JSON `\\u` escapes; `integration_name` and `version` are each limited to 256 UTF-16 code units and may not contain control characters, U+2028, U+2029, or U+FFFD. Send the header once: repeated header lines are joined with `, ` and the joined string is what gets parsed, so two complete objects fail as invalid JSON while a single object split across two lines still parses. The header is analytics-only and never affects the request: omitting it, sending it, or sending a value that fails these rules never changes the response status, body, or swap behavior. A value that fails to parse is dropped and reported by the `x-agent-info-status` response header. Never put a user ID, wallet address, email, session token, or API key in these fields.",
+			"default": "{\"decision_origin\":\"autonomous\",\"integration_name\":\"my-trading-bot\",\"version\":\"1.4.0\"}",
+			"type": "string",
+			"routing": {
+				"request": {
+					"headers": {
+						"x-agent-info": "={{ $value }}"
+					}
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Margin"
+					],
+					"operation": [
+						"Margin Encode"
+					]
+				}
+			}
+		},
+		{
+			"required": true,
+			"displayName": "Margin Quote",
+			"name": "marginQuote",
+			"type": "json",
+			"default": "{\n  \"execution\": {\n    \"positionChainId\": 1,\n    \"counterToken\": {},\n    \"funding\": {\n      \"tokenInChainId\": {},\n      \"input\": {\n        \"maximumAmount\": {}\n      },\n      \"output\": {\n        \"amount\": {},\n        \"minimumAmount\": {}\n      },\n      \"slippageTolerance\": {},\n      \"minBridgeOut\": {},\n      \"steps\": [\n        {\n          \"tokenIn\": {},\n          \"tokenInChainId\": {},\n          \"tokenOut\": {},\n          \"tokenOutChainId\": {},\n          \"slippage\": {}\n        }\n      ]\n    },\n    \"legs\": [\n      {\n        \"operations\": [\n          {\n            \"collateralToBuy\": {},\n            \"maxDebtIn\": {},\n            \"debtToRepay\": {},\n            \"maxCollateralIn\": {},\n            \"amount\": {},\n            \"minHopPrice\": {},\n            \"effectivePrice\": {}\n          }\n        ]\n      }\n    ]\n  },\n  \"display\": {\n    \"leverage\": {},\n    \"effectivePrice\": {},\n    \"liquidationPrice\": {},\n    \"liquidationBonus\": {},\n    \"healthFactor\": {},\n    \"borrowRate\": {},\n    \"collateralRate\": {},\n    \"oraclePrice\": {},\n    \"collateralReturned\": {},\n    \"debtRepaid\": {},\n    \"accruedBorrowInterest\": {},\n    \"accruedCollateralInterest\": {}\n  },\n  \"gasEstimate\": {\n    \"eip1559\": {},\n    \"legacy\": {\n      \"gasLimit\": {},\n      \"gasFee\": {}\n    }\n  },\n  \"permitData\": {\n    \"domain\": {}\n  },\n  \"permitTransaction\": {\n    \"to\": {},\n    \"from\": {},\n    \"gasLimit\": {},\n    \"chainId\": {},\n    \"maxFeePerGas\": {},\n    \"maxPriorityFeePerGas\": {},\n    \"gasPrice\": {}\n  },\n  \"permitGasFee\": {}\n}",
+			"description": "A priced margin action. `execution` is what `POST /plan` consumes; `display` is what the confirmation modal renders and is ignored by `/plan`.\n\nEvery enum field is serialized, including at its protobuf default value, so an absent enum never has to be read as a default, and every `repeated` field is serialized, as `[]` when empty. `optional` fields are absent when unset.",
+			"routing": {
+				"send": {
+					"property": "marginQuote",
+					"propertyInDotNotation": false,
+					"type": "body",
+					"value": "={{ JSON.parse($value) }}"
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Margin"
+					],
+					"operation": [
+						"Margin Encode"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "Signature",
+			"name": "signature",
+			"type": "string",
+			"default": "",
+			"description": "The signature over the quote's `permitData`. Required with `permitData`.",
+			"routing": {
+				"send": {
+					"property": "signature",
+					"propertyInDotNotation": false,
+					"type": "body",
+					"value": "={{ $value }}"
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Margin"
+					],
+					"operation": [
+						"Margin Encode"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "Permit Data",
+			"name": "permitData",
+			"type": "json",
+			"default": "{\n  \"domain\": {}\n}",
+			"description": "the permit2 message object for the customer to sign to permit spending by the permit2 contract.",
+			"routing": {
+				"send": {
+					"property": "permitData",
+					"propertyInDotNotation": false,
+					"type": "body",
+					"value": "={{ JSON.parse($value) }}"
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Margin"
+					],
+					"operation": [
+						"Margin Encode"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "Deadline",
+			"name": "deadline",
+			"type": "number",
+			"default": 0,
+			"description": "Unix time in seconds the transaction may be sent until. Must be after now and at most 900 seconds ahead. Defaults to 300 seconds ahead.",
+			"routing": {
+				"send": {
+					"property": "deadline",
+					"propertyInDotNotation": false,
+					"type": "body",
+					"value": "={{ $value }}"
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Margin"
+					],
+					"operation": [
+						"Margin Encode"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "Simulate Transaction",
+			"name": "simulateTransaction",
+			"type": "boolean",
+			"default": false,
+			"description": "If true, the transaction is simulated and its gas limit comes from the simulation.",
+			"routing": {
+				"send": {
+					"property": "simulateTransaction",
+					"propertyInDotNotation": false,
+					"type": "body",
+					"value": "={{ $value }}"
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Margin"
+					],
+					"operation": [
+						"Margin Encode"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "Urgency",
+			"name": "urgency",
+			"type": "string",
+			"default": "",
+			"description": "The urgency impacts the estimated gas price of the transaction. The higher the urgency, the higher the gas price, and the faster the transaction is likely to be selected from the mempool. Send the bare string form (e.g. `\"URGENT\"`) for the common case, or the object form `{ level, overrides }` to supply caller caps for `maxPriorityFeePerGas`, `maxFeePerGas`, and `gasLimit`. `NORMAL`, `FAST`, and `URGENT` are the canonical spellings and match `GasUrgency` on the liquidity endpoints. Mixed case such as `Normal` is rejected.",
+			"routing": {
+				"send": {
+					"property": "urgency",
+					"propertyInDotNotation": false,
+					"type": "body",
+					"value": "={{ $value }}"
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Margin"
+					],
+					"operation": [
+						"Margin Encode"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "API Key (Header)",
+			"name": "security_apikey",
+			"type": "string",
+			"default": "",
+			"description": "API key for apiKey (header: x-api-key)",
+			"required": false,
+			"routing": {
+				"request": {
+					"headers": {
+						"x-api-key": "={{ $value }}"
+					}
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Margin"
+					],
+					"operation": [
+						"Margin Encode"
 					]
 				}
 			}
