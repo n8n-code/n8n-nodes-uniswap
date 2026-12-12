@@ -42,7 +42,7 @@ export const utilitiesDescription: INodeProperties[] = [
 					"name": "Get Supported Chains",
 					"value": "Get Supported Chains",
 					"action": "Get supported chains",
-					"description": "Returns the list of chains supported by the Trading API, including protocol contract addresses and the protocols and actions available on each chain.",
+					"description": "Returns the list of chains supported by the Trading API, including protocol contract addresses and the protocols and actions available on each chain. Solana is listed while Solana swaps are enabled.",
 					"routing": {
 						"request": {
 							"method": "GET",

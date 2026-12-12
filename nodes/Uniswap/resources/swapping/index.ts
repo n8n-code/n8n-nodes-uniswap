@@ -30,7 +30,7 @@ export const swappingDescription: INodeProperties[] = [
 					"name": "Aggregator Quote",
 					"value": "Aggregator Quote",
 					"action": "Get a quote",
-					"description": "Requests a quote according to the specified swap parameters. This endpoint may be used to get a quote for a swap, a bridge, or a wrap/unwrap. The resulting response includes a quote for the swap and the proposed route by which the quote was achieved. The response will also include estimated gas fees for the proposed quote route. If the proposed route is via a Uniswap Protocol pool, the response may include a permit2 message for the swapper to sign prior to making a /swap request. The proposed route will also be simulated. If the simulation fails, the response will include an error message or `txFailureReason`.\n\nCertain routing options may be whitelisted by the requestor through the use of the `protocols` field. Further, the requestor may ask for the best price route or for the fastest price route through the 'routingPreference' field. Note that the fastest price route refers to the speed with which a quote is returned, not the number of transactions that may be required to get from the input token and chain to the output token and chain. Further note that all `routingPreference` values except for `FASTEST` and `BEST_PRICE` are deprecated. For more information on the `protocols` and `routingPreference` fields, see the [Token Trading Workflow](https://uniswap-docs.readme.io/reference/trading-flow#swap-routing) explanation of Swap Routing.\n\nAPI integrators using this API for the benefit of customer end users may request a service fee be taken from the output token and deposited to a fee collection address. To request this, please reach out to your Uniswap Labs contact. This optional fee is associated to the API key and is always taken from the output token. Note if there is a fee and the `type` is `EXACT_INPUT`, the output amount quoted will **not** include the fee subtraction. If there is a fee and the `type` is `EXACT_OUTPUT`, the input amount quoted will **not** include the fee addition. Instead, in both cases, the fee will be recorded in the `aggregatedOutputs` field.\n\nNative ETH on UniswapX: UniswapX routes (e.g. `DUTCH_V2`, `DUTCH_V3`, `PRIORITY`) can use native ETH as the input token by setting `tokenIn` to the native currency address (e.g. `0x0000000000000000000000000000000000000000`) and passing `x-erc20eth-enabled: true`. Native ETH input on UniswapX requires wallet support for EIP-7914, a smart wallet activated on your desired network, and a sufficient native allowance (set via /swap_7702 if x-erc20eth-enabled header is set to `true`). If these requirements are not met, UniswapX quotes for native input may be omitted and the response may fall back to `CLASSIC` routing instead.",
+					"description": "Requests a quote according to the specified swap parameters. This endpoint may be used to get a quote for a swap, a bridge, or a wrap/unwrap. The resulting response includes a quote for the swap and the proposed route by which the quote was achieved. The response will also include estimated gas fees for the proposed quote route. If the proposed route is via a Uniswap Protocol pool, the response may include a permit2 message for the swapper to sign prior to making a /swap request. The proposed route will also be simulated. If the simulation fails, the response will include an error message or `txFailureReason`.\n\nCertain routing options may be whitelisted by the requestor through the use of the `protocols` field. Further, the requestor may ask for the best price route or for the fastest price route through the 'routingPreference' field. Note that the fastest price route refers to the speed with which a quote is returned, not the number of transactions that may be required to get from the input token and chain to the output token and chain. Further note that all `routingPreference` values except for `FASTEST` and `BEST_PRICE` are deprecated. For more information on the `protocols` and `routingPreference` fields, see the [Token Trading Workflow](https://uniswap-docs.readme.io/reference/trading-flow#swap-routing) explanation of Swap Routing.\n\nAPI integrators using this API for the benefit of customer end users may request a service fee be taken from the output token and deposited to a fee collection address. To request this, please reach out to your Uniswap Labs contact. This optional fee is associated to the API key and is always taken from the output token. Note if there is a fee and the `type` is `EXACT_INPUT`, the output amount quoted will **not** include the fee subtraction. If there is a fee and the `type` is `EXACT_OUTPUT`, the input amount quoted will **not** include the fee addition. Instead, in both cases, the fee will be recorded in the `aggregatedOutputs` field.\n\nNative ETH on UniswapX: UniswapX routes (e.g. `DUTCH_V2`, `DUTCH_V3`, `PRIORITY`) can use native ETH as the input token by setting `tokenIn` to the native currency address (e.g. `0x0000000000000000000000000000000000000000`) and passing `x-erc20eth-enabled: true`. Native ETH input on UniswapX requires wallet support for EIP-7914, a smart wallet activated on your desired network, and a sufficient native allowance (set via /swap_7702 if x-erc20eth-enabled header is set to `true`). If these requirements are not met, UniswapX quotes for native input may be omitted and the response may fall back to `CLASSIC` routing instead.\n\nSolana (chain ID 501000101) is accepted on this endpoint. Solana requests follow extra rules, and breaking one is a 400: both tokens must be base58 Solana mints (no cross-VM pairs); native SOL is passed as the wSOL mint `So11111111111111111111111111111111111111112`, never the `0x0` sentinel; `tokenIn` and `tokenOut` must be different mints; `type` must be `EXACT_INPUT`; `amount` must be a positive integer no larger than 18446744073709551615 (2^64 - 1), with no leading zeros; `slippageTolerance`, if set, must be at least 0.01 because it's forwarded as whole basis points (omit it for automatic slippage); `swapSource` and `enforceExactIn` aren't supported; `recipient` is only accepted when it equals `swapper`; and `integratorFees` takes at most one entry, with whole-number `bips` and a base58 `recipient`. The integrator fee is taken in SOL when the swapper can cover it, otherwise in the output token, and `outAmount` is already net of it; `appliedFee` says which, and is absent when the fee couldn't be applied. `swapper` is optional on Solana: without it the quote is price-only and has no `swapTransaction`. With a `swapper`, the response usually carries an unsigned transaction to sign and send to `/submit`; see `swapTransaction` for when it's left out. The execution venue's platform fee is additive on top of the integrator fee. Solana responses always return `permitData: null`. A 503 on a Solana quote means execution is temporarily unavailable; retry with backoff. A pair with no route is a 404 with `errorCode` `NoRouteFoundError`, as on EVM. While Solana is switched off on our side, including before it launches, Solana quotes are a 404 with `errorCode` `ResourceNotFound`. Solana quotes are also rate limited per API key (app sessions share one limit): going over the limit is a 429 with `errorCode` `TooManyRequests`. Retry with backoff. Unauthenticated callers get a 401, as on EVM. Fields that only apply to EVM routing (`protocols`, `routingPreference`, `autoSlippage`, `hooksOptions`, `spreadOptimization`, `urgency`, `permitAmount`, `generatePermitAsTransaction`, `walletExecutionContext`, `earnIntent`, `includeRouteCandidates`) are ignored on Solana.",
 					"routing": {
 						"request": {
 							"method": "POST",
@@ -119,6 +119,18 @@ export const swappingDescription: INodeProperties[] = [
 						"request": {
 							"method": "POST",
 							"url": "=/check_approval_4337"
+						}
+					}
+				},
+				{
+					"name": "Submit",
+					"value": "Submit",
+					"action": "Submit a signed transaction",
+					"description": "Submit a signed transaction for the chain family that `chainId` belongs to; `chainType` must name the same family. Solana (chainId `501000101`) is the only supported chain today; the signed transaction, `svmRequestId` and, when the quote returned one, `lastValidBlockHeight` must come from a prior Solana `/quote` `swapTransaction`. Call it with the same API key that requested the quote: requests authenticated any other way, or with a different key, are rejected with a 400 (`Invalid signed transaction`), the same response as a signed transaction that doesn't match the quoted one, or one the swapper hasn't signed. To check on a swap, send the same request again, up to 2 minutes after the first: it returns the result, or `UNKNOWN` while the outcome isn't known, and the swap doesn't run twice. The response status is `SUCCESS` or `FAILED`. A `FAILED` status is still a 200, and `failureReason` says whether the transaction failed onchain, never landed, or may still land. An EVM submit is a 400, because `chainType` must be `solana`; an EVM chain ID sent with a `solana` body, and Solana while its execution is switched off, get a 404. A 503 is retryable with the same request; see the 503 response. Solana submits are rate limited per API key (app sessions share one limit), on a budget separate from quotes: going over it is a 429 with `errorCode` `TooManyRequests`. Retry with backoff.",
+					"routing": {
+						"request": {
+							"method": "POST",
+							"url": "=/submit"
 						}
 					}
 				}
@@ -938,7 +950,7 @@ export const swappingDescription: INodeProperties[] = [
 			"name": "tokenInChainId",
 			"type": "options",
 			"default": 1,
-			"description": "The unique ID of the blockchain.",
+			"description": "The unique ID of the blockchain. In addition to the EVM chains, the /quote endpoint accepts the Solana chain ID (501000101). Solana requests follow extra rules, and breaking one is a 400: both tokens must be base58 Solana mints (no cross-VM pairs); native SOL is passed as the wSOL mint `So11111111111111111111111111111111111111112`, never the `0x0` sentinel; `tokenIn` and `tokenOut` must be different mints; `type` must be `EXACT_INPUT`; `amount` must be a positive integer no larger than 18446744073709551615 (2^64 - 1), with no leading zeros; `slippageTolerance`, if set, must be at least 0.01 because it's forwarded as whole basis points (omit it for automatic slippage); `swapSource` and `enforceExactIn` aren't supported; `recipient` is only accepted when it equals `swapper`; and `integratorFees` takes at most one entry, with whole-number `bips` and a base58 `recipient`.",
 			"options": [
 				{
 					"name": "1",
@@ -1001,10 +1013,6 @@ export const swappingDescription: INodeProperties[] = [
 					"value": 8453
 				},
 				{
-					"name": "10143",
-					"value": 10143
-				},
-				{
 					"name": "42161",
 					"value": 42161
 				},
@@ -1047,6 +1055,10 @@ export const swappingDescription: INodeProperties[] = [
 				{
 					"name": "11155111",
 					"value": 11155111
+				},
+				{
+					"name": "501000101",
+					"value": 501000101
 				}
 			],
 			"routing": {
@@ -1074,7 +1086,7 @@ export const swappingDescription: INodeProperties[] = [
 			"name": "tokenOutChainId",
 			"type": "options",
 			"default": 1,
-			"description": "The unique ID of the blockchain.",
+			"description": "The unique ID of the blockchain. In addition to the EVM chains, the /quote endpoint accepts the Solana chain ID (501000101). Solana requests follow extra rules, and breaking one is a 400: both tokens must be base58 Solana mints (no cross-VM pairs); native SOL is passed as the wSOL mint `So11111111111111111111111111111111111111112`, never the `0x0` sentinel; `tokenIn` and `tokenOut` must be different mints; `type` must be `EXACT_INPUT`; `amount` must be a positive integer no larger than 18446744073709551615 (2^64 - 1), with no leading zeros; `slippageTolerance`, if set, must be at least 0.01 because it's forwarded as whole basis points (omit it for automatic slippage); `swapSource` and `enforceExactIn` aren't supported; `recipient` is only accepted when it equals `swapper`; and `integratorFees` takes at most one entry, with whole-number `bips` and a base58 `recipient`.",
 			"options": [
 				{
 					"name": "1",
@@ -1137,10 +1149,6 @@ export const swappingDescription: INodeProperties[] = [
 					"value": 8453
 				},
 				{
-					"name": "10143",
-					"value": 10143
-				},
-				{
 					"name": "42161",
 					"value": 42161
 				},
@@ -1183,6 +1191,10 @@ export const swappingDescription: INodeProperties[] = [
 				{
 					"name": "11155111",
 					"value": 11155111
+				},
+				{
+					"name": "501000101",
+					"value": 501000101
 				}
 			],
 			"routing": {
@@ -1210,7 +1222,7 @@ export const swappingDescription: INodeProperties[] = [
 			"name": "tokenIn",
 			"type": "string",
 			"default": "",
-			"description": "The token which will be sent, specified by its token address.",
+			"description": "The token which will be sent, specified by its token address: an EVM hex address, or a base58 Solana mint when the chain ID is Solana. The address family must match the chain ID's VM.",
 			"routing": {
 				"send": {
 					"property": "tokenIn",
@@ -1236,7 +1248,7 @@ export const swappingDescription: INodeProperties[] = [
 			"name": "tokenOut",
 			"type": "string",
 			"default": "",
-			"description": "The token which will be received, specified by its token address.",
+			"description": "The token which will be received, specified by its token address: an EVM hex address, or a base58 Solana mint when the chain ID is Solana. The address family must match the chain ID's VM.",
 			"routing": {
 				"send": {
 					"property": "tokenOut",
@@ -1282,12 +1294,11 @@ export const swappingDescription: INodeProperties[] = [
 			}
 		},
 		{
-			"required": true,
 			"displayName": "Swapper",
 			"name": "swapper",
 			"type": "string",
 			"default": "",
-			"description": "The wallet address which will be used to send the token.",
+			"description": "The wallet address which will be used to send the token: an EVM hex address, or a base58 Solana address on Solana quotes. The address family must match the chain ID's VM. Required on every chain except Solana. On Solana it's optional: leave it out for a price-only quote with no `swapTransaction`.",
 			"routing": {
 				"send": {
 					"property": "swapper",
@@ -1562,7 +1573,7 @@ export const swappingDescription: INodeProperties[] = [
 			"name": "recipient",
 			"type": "string",
 			"default": "",
-			"description": "(optional) The wallet address which will receive the output of the swap. If not provided, the output is returned to the `swapper`.",
+			"description": "(optional) The wallet address which will receive the output of the swap. If not provided, the output is returned to the `swapper`. On Solana it must be a base58 address equal to `swapper`; any other recipient is rejected with a 400.",
 			"routing": {
 				"send": {
 					"property": "recipient",
@@ -1587,7 +1598,7 @@ export const swappingDescription: INodeProperties[] = [
 			"name": "integratorFees",
 			"type": "json",
 			"default": "[\n  {}\n]",
-			"description": "Optional integrator fees: up to 4 entries, on both UniswapX and classic (Universal Router) routes. Each recipient may appear at most once, and the `bips` summed across all entries must not exceed 500 (5%). Multi-entry fees on a Universal Router route require router version 2.1.1 or later and are exact-input only. Omitting the field or passing an empty array means no integrator fee. Invalid fees return a 400 with `errorCode` `IntegratorFeesTooManyEntriesError`, `IntegratorFeeEntryExceedsMaxError`, `IntegratorFeesTotalExceedsMaxError`, or `InvalidIntegratorFeesError`.",
+			"description": "Optional integrator fees: up to 4 entries, on both UniswapX and classic (Universal Router) routes. Solana requests take at most one entry, with whole-number `bips` and a base58 `recipient`. Each recipient may appear at most once, and the `bips` summed across all entries must not exceed 500 (5%). Multi-entry fees on a Universal Router route require router version 2.1.1 or later and are exact-input only. Omitting the field or passing an empty array means no integrator fee. Invalid fees return a 400 with `errorCode` `IntegratorFeesTooManyEntriesError`, `IntegratorFeeEntryExceedsMaxError`, `IntegratorFeesTotalExceedsMaxError`, or `InvalidIntegratorFeesError`.",
 			"routing": {
 				"send": {
 					"property": "integratorFees",
@@ -1957,6 +1968,10 @@ export const swappingDescription: INodeProperties[] = [
 				{
 					"name": "CHAINED",
 					"value": "CHAINED"
+				},
+				{
+					"name": "SVM SWAP",
+					"value": "SVM_SWAP"
 				},
 				{
 					"name": "BRIDGE SWAP",
@@ -4431,6 +4446,323 @@ export const swappingDescription: INodeProperties[] = [
 					],
 					"operation": [
 						"Check Approval 4337"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "POST /submit",
+			"name": "operation",
+			"type": "notice",
+			"typeOptions": {
+				"theme": "info"
+			},
+			"default": "",
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Swapping"
+					],
+					"operation": [
+						"Submit"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "X Agent Info",
+			"name": "x-agent-info",
+			"description": "Optional attribution hint for AI-agent traffic; send it if an AI agent built or operates your integration. The value is a JSON object with up to three fields: `decision_origin` (required, exactly `autonomous` or `human_mediated`, case-sensitive), `integration_name` (optional string naming your integration, e.g. `my-trading-bot`), and `version` (optional string identifying your integration's version). Any other key is dropped, never rejected. The raw value must be at most 1024 bytes of printable US-ASCII (`0x20`-`0x7E`), so send non-ASCII text as JSON `\\u` escapes; `integration_name` and `version` are each limited to 256 UTF-16 code units and may not contain control characters, U+2028, U+2029, or U+FFFD. Send the header once: repeated header lines are joined with `, ` and the joined string is what gets parsed, so two complete objects fail as invalid JSON while a single object split across two lines still parses. The header is analytics-only and never affects the request: omitting it, sending it, or sending a value that fails these rules never changes the response status, body, or swap behavior. A value that fails to parse is dropped and reported by the `x-agent-info-status` response header. Never put a user ID, wallet address, email, session token, or API key in these fields.",
+			"default": "{\"decision_origin\":\"autonomous\",\"integration_name\":\"my-trading-bot\",\"version\":\"1.4.0\"}",
+			"type": "string",
+			"routing": {
+				"request": {
+					"headers": {
+						"x-agent-info": "={{ $value }}"
+					}
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Swapping"
+					],
+					"operation": [
+						"Submit"
+					]
+				}
+			}
+		},
+		{
+			"required": true,
+			"displayName": "Chain ID",
+			"name": "chainId",
+			"type": "options",
+			"default": 1,
+			"description": "The unique ID of the blockchain. Accepts EVM chain IDs and `501000101` (Solana), but only Solana is executable today; an EVM chain ID sent with a `solana` body gets a 404.",
+			"options": [
+				{
+					"name": "1",
+					"value": 1
+				},
+				{
+					"name": "10",
+					"value": 10
+				},
+				{
+					"name": "56",
+					"value": 56
+				},
+				{
+					"name": "130",
+					"value": 130
+				},
+				{
+					"name": "137",
+					"value": 137
+				},
+				{
+					"name": "143",
+					"value": 143
+				},
+				{
+					"name": "196",
+					"value": 196
+				},
+				{
+					"name": "324",
+					"value": 324
+				},
+				{
+					"name": "480",
+					"value": 480
+				},
+				{
+					"name": "1868",
+					"value": 1868
+				},
+				{
+					"name": "4217",
+					"value": 4217
+				},
+				{
+					"name": "4326",
+					"value": 4326
+				},
+				{
+					"name": "4663",
+					"value": 4663
+				},
+				{
+					"name": "5042",
+					"value": 5042
+				},
+				{
+					"name": "8453",
+					"value": 8453
+				},
+				{
+					"name": "10143",
+					"value": 10143
+				},
+				{
+					"name": "42161",
+					"value": 42161
+				},
+				{
+					"name": "42220",
+					"value": 42220
+				},
+				{
+					"name": "43114",
+					"value": 43114
+				},
+				{
+					"name": "57073",
+					"value": 57073
+				},
+				{
+					"name": "59144",
+					"value": 59144
+				},
+				{
+					"name": "81457",
+					"value": 81457
+				},
+				{
+					"name": "99901",
+					"value": 99901
+				},
+				{
+					"name": "7777777",
+					"value": 7777777
+				},
+				{
+					"name": "1301",
+					"value": 1301
+				},
+				{
+					"name": "84532",
+					"value": 84532
+				},
+				{
+					"name": "11155111",
+					"value": 11155111
+				},
+				{
+					"name": "501000101",
+					"value": 501000101
+				}
+			],
+			"routing": {
+				"send": {
+					"property": "chainId",
+					"propertyInDotNotation": false,
+					"type": "body",
+					"value": "={{ $value }}"
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Swapping"
+					],
+					"operation": [
+						"Submit"
+					]
+				}
+			}
+		},
+		{
+			"required": true,
+			"displayName": "Chain Type",
+			"name": "chainType",
+			"type": "options",
+			"default": "solana",
+			"description": "Only `solana` is accepted today.",
+			"options": [
+				{
+					"name": "Solana",
+					"value": "solana"
+				}
+			],
+			"routing": {
+				"send": {
+					"property": "chainType",
+					"propertyInDotNotation": false,
+					"type": "body",
+					"value": "={{ $value }}"
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Swapping"
+					],
+					"operation": [
+						"Submit"
+					]
+				}
+			}
+		},
+		{
+			"required": true,
+			"displayName": "Signed Transaction",
+			"name": "signedTransaction",
+			"type": "string",
+			"default": "",
+			"description": "The base64-encoded signed transaction to submit. At most 2048 characters.",
+			"routing": {
+				"send": {
+					"property": "signedTransaction",
+					"propertyInDotNotation": false,
+					"type": "body",
+					"value": "={{ $value }}"
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Swapping"
+					],
+					"operation": [
+						"Submit"
+					]
+				}
+			}
+		},
+		{
+			"required": true,
+			"displayName": "Svm Request ID",
+			"name": "svmRequestId",
+			"type": "string",
+			"default": "",
+			"description": "The svmRequestId from the quote's transaction. Opaque; pass it back unchanged. Distinct from the TAPI requestId on the response.",
+			"routing": {
+				"send": {
+					"property": "svmRequestId",
+					"propertyInDotNotation": false,
+					"type": "body",
+					"value": "={{ $value }}"
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Swapping"
+					],
+					"operation": [
+						"Submit"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "Last Valid Block Height",
+			"name": "lastValidBlockHeight",
+			"type": "string",
+			"default": "",
+			"description": "The `lastValidBlockHeight` returned on the quote's `swapTransaction`, as a decimal integer string. Send it unchanged when the quote returned one, or leave it out; a different value is rejected. A quote that returned `expiresAt` has none, so don't send one.",
+			"routing": {
+				"send": {
+					"property": "lastValidBlockHeight",
+					"propertyInDotNotation": false,
+					"type": "body",
+					"value": "={{ $value }}"
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Swapping"
+					],
+					"operation": [
+						"Submit"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "API Key (Header)",
+			"name": "security_apikey",
+			"type": "string",
+			"default": "",
+			"description": "API key for apiKey (header: x-api-key)",
+			"required": false,
+			"routing": {
+				"request": {
+					"headers": {
+						"x-api-key": "={{ $value }}"
+					}
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Swapping"
+					],
+					"operation": [
+						"Submit"
 					]
 				}
 			}

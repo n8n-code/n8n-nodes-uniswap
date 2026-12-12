@@ -140,7 +140,7 @@
           "swapping"
         ],
         "summary": "Get a quote",
-        "description": "Requests a quote according to the specified swap parameters. This endpoint may be used to get a quote for a swap, a bridge, or a wrap/unwrap. The resulting response includes a quote for the swap and the proposed route by which the quote was achieved. The response will also include estimated gas fees for the proposed quote route. If the proposed route is via a Uniswap Protocol pool, the response may include a permit2 message for the swapper to sign prior to making a /swap request. The proposed route will also be simulated. If the simulation fails, the response will include an error message or `txFailureReason`.\n\nCertain routing options may be whitelisted by the requestor through the use of the `protocols` field. Further, the requestor may ask for the best price route or for the fastest price route through the 'routingPreference' field. Note that the fastest price route refers to the speed with which a quote is returned, not the number of transactions that may be required to get from the input token and chain to the output token and chain. Further note that all `routingPreference` values except for `FASTEST` and `BEST_PRICE` are deprecated. For more information on the `protocols` and `routingPreference` fields, see the [Token Trading Workflow](https://uniswap-docs.readme.io/reference/trading-flow#swap-routing) explanation of Swap Routing.\n\nAPI integrators using this API for the benefit of customer end users may request a service fee be taken from the output token and deposited to a fee collection address. To request this, please reach out to your Uniswap Labs contact. This optional fee is associated to the API key and is always taken from the output token. Note if there is a fee and the `type` is `EXACT_INPUT`, the output amount quoted will **not** include the fee subtraction. If there is a fee and the `type` is `EXACT_OUTPUT`, the input amount quoted will **not** include the fee addition. Instead, in both cases, the fee will be recorded in the `aggregatedOutputs` field.\n\nNative ETH on UniswapX: UniswapX routes (e.g. `DUTCH_V2`, `DUTCH_V3`, `PRIORITY`) can use native ETH as the input token by setting `tokenIn` to the native currency address (e.g. `0x0000000000000000000000000000000000000000`) and passing `x-erc20eth-enabled: true`. Native ETH input on UniswapX requires wallet support for EIP-7914, a smart wallet activated on your desired network, and a sufficient native allowance (set via /swap_7702 if x-erc20eth-enabled header is set to `true`). If these requirements are not met, UniswapX quotes for native input may be omitted and the response may fall back to `CLASSIC` routing instead.",
+        "description": "Requests a quote according to the specified swap parameters. This endpoint may be used to get a quote for a swap, a bridge, or a wrap/unwrap. The resulting response includes a quote for the swap and the proposed route by which the quote was achieved. The response will also include estimated gas fees for the proposed quote route. If the proposed route is via a Uniswap Protocol pool, the response may include a permit2 message for the swapper to sign prior to making a /swap request. The proposed route will also be simulated. If the simulation fails, the response will include an error message or `txFailureReason`.\n\nCertain routing options may be whitelisted by the requestor through the use of the `protocols` field. Further, the requestor may ask for the best price route or for the fastest price route through the 'routingPreference' field. Note that the fastest price route refers to the speed with which a quote is returned, not the number of transactions that may be required to get from the input token and chain to the output token and chain. Further note that all `routingPreference` values except for `FASTEST` and `BEST_PRICE` are deprecated. For more information on the `protocols` and `routingPreference` fields, see the [Token Trading Workflow](https://uniswap-docs.readme.io/reference/trading-flow#swap-routing) explanation of Swap Routing.\n\nAPI integrators using this API for the benefit of customer end users may request a service fee be taken from the output token and deposited to a fee collection address. To request this, please reach out to your Uniswap Labs contact. This optional fee is associated to the API key and is always taken from the output token. Note if there is a fee and the `type` is `EXACT_INPUT`, the output amount quoted will **not** include the fee subtraction. If there is a fee and the `type` is `EXACT_OUTPUT`, the input amount quoted will **not** include the fee addition. Instead, in both cases, the fee will be recorded in the `aggregatedOutputs` field.\n\nNative ETH on UniswapX: UniswapX routes (e.g. `DUTCH_V2`, `DUTCH_V3`, `PRIORITY`) can use native ETH as the input token by setting `tokenIn` to the native currency address (e.g. `0x0000000000000000000000000000000000000000`) and passing `x-erc20eth-enabled: true`. Native ETH input on UniswapX requires wallet support for EIP-7914, a smart wallet activated on your desired network, and a sufficient native allowance (set via /swap_7702 if x-erc20eth-enabled header is set to `true`). If these requirements are not met, UniswapX quotes for native input may be omitted and the response may fall back to `CLASSIC` routing instead.\n\nSolana (chain ID 501000101) is accepted on this endpoint. Solana requests follow extra rules, and breaking one is a 400: both tokens must be base58 Solana mints (no cross-VM pairs); native SOL is passed as the wSOL mint `So11111111111111111111111111111111111111112`, never the `0x0` sentinel; `tokenIn` and `tokenOut` must be different mints; `type` must be `EXACT_INPUT`; `amount` must be a positive integer no larger than 18446744073709551615 (2^64 - 1), with no leading zeros; `slippageTolerance`, if set, must be at least 0.01 because it's forwarded as whole basis points (omit it for automatic slippage); `swapSource` and `enforceExactIn` aren't supported; `recipient` is only accepted when it equals `swapper`; and `integratorFees` takes at most one entry, with whole-number `bips` and a base58 `recipient`. The integrator fee is taken in SOL when the swapper can cover it, otherwise in the output token, and `outAmount` is already net of it; `appliedFee` says which, and is absent when the fee couldn't be applied. `swapper` is optional on Solana: without it the quote is price-only and has no `swapTransaction`. With a `swapper`, the response usually carries an unsigned transaction to sign and send to `/submit`; see `swapTransaction` for when it's left out. The execution venue's platform fee is additive on top of the integrator fee. Solana responses always return `permitData: null`. A 503 on a Solana quote means execution is temporarily unavailable; retry with backoff. A pair with no route is a 404 with `errorCode` `NoRouteFoundError`, as on EVM. While Solana is switched off on our side, including before it launches, Solana quotes are a 404 with `errorCode` `ResourceNotFound`. Solana quotes are also rate limited per API key (app sessions share one limit): going over the limit is a 429 with `errorCode` `TooManyRequests`. Retry with backoff. Unauthenticated callers get a 401, as on EVM. Fields that only apply to EVM routing (`protocols`, `routingPreference`, `autoSlippage`, `hooksOptions`, `spreadOptimization`, `urgency`, `permitAmount`, `generatePermitAsTransaction`, `walletExecutionContext`, `earnIntent`, `includeRouteCandidates`) are ignored on Solana.",
         "operationId": "aggregator_quote",
         "security": [
           {
@@ -205,7 +205,7 @@
             "$ref": "#/components/responses/QuoteSuccess200"
           },
           "400": {
-            "$ref": "#/components/responses/BadRequest400"
+            "$ref": "#/components/responses/QuoteBadRequest400"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized401"
@@ -217,10 +217,13 @@
             "$ref": "#/components/responses/QuoteNotFound404"
           },
           "429": {
-            "$ref": "#/components/responses/RateLimitedErr429"
+            "$ref": "#/components/responses/QuoteRateLimited429"
           },
           "500": {
             "$ref": "#/components/responses/InternalErr500"
+          },
+          "503": {
+            "$ref": "#/components/responses/SolanaQuoteUnavailable503"
           },
           "504": {
             "$ref": "#/components/responses/Timeout504"
@@ -676,7 +679,7 @@
           "utilities"
         ],
         "summary": "Get supported chains",
-        "description": "Returns the list of chains supported by the Trading API, including protocol contract addresses and the protocols and actions available on each chain.",
+        "description": "Returns the list of chains supported by the Trading API, including protocol contract addresses and the protocols and actions available on each chain. Solana is listed while Solana swaps are enabled.",
         "operationId": "get_supported_chains",
         "security": [
           {
@@ -2765,6 +2768,71 @@
         "x-internal": true
       }
     },
+    "/submit": {
+      "post": {
+        "tags": [
+          "swapping"
+        ],
+        "summary": "Submit a signed transaction",
+        "description": "Submit a signed transaction for the chain family that `chainId` belongs to; `chainType` must name the same family. Solana (chainId `501000101`) is the only supported chain today; the signed transaction, `svmRequestId` and, when the quote returned one, `lastValidBlockHeight` must come from a prior Solana `/quote` `swapTransaction`. Call it with the same API key that requested the quote: requests authenticated any other way, or with a different key, are rejected with a 400 (`Invalid signed transaction`), the same response as a signed transaction that doesn't match the quoted one, or one the swapper hasn't signed. To check on a swap, send the same request again, up to 2 minutes after the first: it returns the result, or `UNKNOWN` while the outcome isn't known, and the swap doesn't run twice. The response status is `SUCCESS` or `FAILED`. A `FAILED` status is still a 200, and `failureReason` says whether the transaction failed onchain, never landed, or may still land. An EVM submit is a 400, because `chainType` must be `solana`; an EVM chain ID sent with a `solana` body, and Solana while its execution is switched off, get a 404. A 503 is retryable with the same request; see the 503 response. Solana submits are rate limited per API key (app sessions share one limit), on a budget separate from quotes: going over it is a 429 with `errorCode` `TooManyRequests`. Retry with backoff.",
+        "operationId": "submit",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/agentInfoHeader"
+          }
+        ],
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRequest"
+              },
+              "example": {
+                "chainId": 501000101,
+                "chainType": "solana",
+                "signedTransaction": "AAAA",
+                "svmRequestId": "a2c8e7a6-6a44-4bd6-8a12-1e3f0f8a2b7d",
+                "lastValidBlockHeight": "353152681"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SubmitSuccess200"
+          },
+          "400": {
+            "$ref": "#/components/responses/SubmitBadRequest400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized401"
+          },
+          "403": {
+            "$ref": "#/components/responses/SubmitForbidden403"
+          },
+          "404": {
+            "$ref": "#/components/responses/SubmitNotFound404"
+          },
+          "429": {
+            "$ref": "#/components/responses/SubmitRateLimited429"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalErr500"
+          },
+          "503": {
+            "$ref": "#/components/responses/SubmitUnavailable503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Timeout504"
+          }
+        }
+      }
+    },
     "/margin/encode": {
       "post": {
         "tags": [
@@ -4274,6 +4342,29 @@
           }
         }
       },
+      "SubmitSuccess200": {
+        "description": "Submit request successful.",
+        "headers": {
+          "x-agent-info-status": {
+            "$ref": "#/components/headers/agentInfoStatusHeader"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SubmitResponse"
+            },
+            "example": {
+              "requestId": "cOxNNjs6iYcEJEA=",
+              "status": "SUCCESS",
+              "chainType": "solana",
+              "svmRequestId": "a2c8e7a6-6a44-4bd6-8a12-1e3f0f8a2b7d",
+              "signature": "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW",
+              "slot": "353152681"
+            }
+          }
+        }
+      },
       "PlanForbidden403": {
         "description": "The plan exists but cannot be served to this caller. Either it was created by another caller: `errorCode` is `ForbiddenError` and `detail` is `Caller is not the owner of this plan`, since only the caller that created a plan (the same session or API key) can read, refresh or update it. Or it is a margin plan and margin trading is switched off in this environment, or its margin leg adds exposure (it opens, raises leverage, borrows or withdraws collateral) on a chain margin is close-only on: `errorCode` is `Forbidden` and `detail` is `MARGIN_TRADING_DISABLED`, as on `POST /margin/quote` and `POST /plan`. The switch and the chain list are read per request, so while the switch is closed no margin plan, and while its chain is close-only no plan adding exposure, is served, refreshed or updated, whatever its status, and none of its calldata is returned; a plan that closes, decreases leverage, adds equity, repays or claims a Compound v3 leftover is served on a close-only chain. A transaction already sent from a refused plan is recorded by re-sending its PATCH once it is served again, unless the plan has expired by then. Other plans never read the switch. A third case is a compliance refusal: `errorCode` is `AccountBlockedError` and `detail` is `Account is blocked` when the plan's swapper or recipient fails the risk screen.",
         "headers": {
@@ -4333,6 +4424,126 @@
             }
           }
         }
+      },
+      "QuoteRateLimited429": {
+        "description": "Ratelimited. Solana quotes are also rate limited per API key (app sessions share one limit); unauthenticated callers get a 401, as on EVM. Going over that limit returns `errorCode` `TooManyRequests` with `detail` `Solana quote rate limit exceeded; retry with backoff`. Retryable: retry with backoff.",
+        "headers": {
+          "x-agent-info-status": {
+            "$ref": "#/components/headers/agentInfoStatusHeader"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Err429"
+            }
+          }
+        }
+      },
+      "SubmitRateLimited429": {
+        "description": "Ratelimited. Solana submits are also rate limited per API key (app sessions share one limit), separately from quotes; unauthenticated callers get a 401, as on EVM. Going over that limit returns `errorCode` `TooManyRequests` with `detail` `Solana submit rate limit exceeded; retry with backoff`. Retryable: retry with backoff.",
+        "headers": {
+          "x-agent-info-status": {
+            "$ref": "#/components/headers/agentInfoStatusHeader"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Err429"
+            }
+          }
+        }
+      },
+      "SolanaQuoteUnavailable503": {
+        "description": "The service is temporarily unavailable. For a Solana quote, that's upstream or because we're shedding load: `errorCode` is `ServiceUnavailable` and `detail` is `Solana swap service temporarily unavailable`. Retryable: retry with backoff.",
+        "headers": {
+          "x-agent-info-status": {
+            "$ref": "#/components/headers/agentInfoStatusHeader"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Err503"
+            }
+          }
+        }
+      },
+      "QuoteBadRequest400": {
+        "description": "Bad Input. `errorCode` is usually `RequestValidationError`; invalid `integratorFees` use the fee codes listed on that field. On Solana, a `detail` starting with `Failed to build Solana swap order` means no swap could be built, and that prefix is stable and safe to match on. With a `swapper`, a suffix usually says why: `: swapper balance is below amount` (fund the wallet or lower `amount`), `: swapper needs more SOL for network fees` (add SOL), or `: swapper needs more SOL for network fees, or a larger amount` (add SOL or raise `amount`). The bare message, with no suffix, means the swap couldn't be built for another reason, such as a token that can't be traded. Other Solana request-rule 400s carry a descriptive `detail`; see the endpoint description.",
+        "headers": {
+          "x-agent-info-status": {
+            "$ref": "#/components/headers/agentInfoStatusHeader"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Err400"
+            }
+          }
+        }
+      },
+      "SubmitBadRequest400": {
+        "description": "RequestValidationError, Bad Input. `errorCode` is `RequestValidationError`. These Solana `detail` strings are stable and safe to match on: `Transaction block height exceeded` means the transaction expired before it could land; get a new quote and sign the new transaction. `Invalid signed transaction` means the transaction doesn't match the quote that issued it (or is malformed or unsigned, sends a `lastValidBlockHeight` other than the quote's, or the call used a different API key than the quote); fix the transaction, or re-quote and sign the returned one unchanged. Don't retry either with the same request.",
+        "headers": {
+          "x-agent-info-status": {
+            "$ref": "#/components/headers/agentInfoStatusHeader"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Err400"
+            }
+          }
+        }
+      },
+      "SubmitUnavailable503": {
+        "description": "Execution is temporarily unavailable: upstream, because we're shedding load, or because we couldn't check the signed transaction against the quote that issued it. `errorCode` is `ServiceUnavailable`. Retryable: resend the same request, with backoff. Don't re-quote and sign a new transaction while this one can still land, since both could execute. Once the block height or `expiresAt` has passed, or a retry returns a 400, get a new quote.",
+        "headers": {
+          "x-agent-info-status": {
+            "$ref": "#/components/headers/agentInfoStatusHeader"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Err503"
+            }
+          }
+        }
+      },
+      "SubmitForbidden403": {
+        "description": "The swapper is blocked by compliance screening. On first-party quotes the swapper can be screened here instead of on `POST /quote`. `errorCode` is `AccountBlockedError` and `detail` is `Account is blocked`. Not retryable.",
+        "headers": {
+          "x-agent-info-status": {
+            "$ref": "#/components/headers/agentInfoStatusHeader"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Err403"
+            }
+          }
+        }
+      },
+      "SubmitNotFound404": {
+        "description": "Submit isn't available for this chain. `errorCode` is `ResourceNotFound` and `detail` is `Submit is not available for this chain`. Returned for an EVM chain ID sent with a `solana` body, and for Solana while Solana execution is switched off on our side. It says nothing about the transaction itself; don't retry it in a loop.",
+        "headers": {
+          "x-agent-info-status": {
+            "$ref": "#/components/headers/agentInfoStatusHeader"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Err404"
+            }
+          }
+        }
       }
     },
     "schemas": {
@@ -4345,6 +4556,11 @@
         "type": "string",
         "description": "(optional) The wallet address which will receive the output of the swap. If not provided, the output is returned to the `swapper`.",
         "pattern": "^(0x)?[0-9a-fA-F]{40}$"
+      },
+      "quoteRecipientWalletAddress": {
+        "type": "string",
+        "description": "(optional) The wallet address which will receive the output of the swap. If not provided, the output is returned to the `swapper`. On Solana it must be a base58 address equal to `swapper`; any other recipient is rejected with a 400.",
+        "pattern": "^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$"
       },
       "contractAddress": {
         "type": "string",
@@ -4365,6 +4581,54 @@
         "type": "string",
         "description": "The token which will be received, specified by its token address.",
         "pattern": "^(0x)?[0-9a-fA-F]{40}$"
+      },
+      "QuoteChainId": {
+        "type": "number",
+        "description": "The unique ID of the blockchain. In addition to the EVM chains, the /quote endpoint accepts the Solana chain ID (501000101). Solana requests follow extra rules, and breaking one is a 400: both tokens must be base58 Solana mints (no cross-VM pairs); native SOL is passed as the wSOL mint `So11111111111111111111111111111111111111112`, never the `0x0` sentinel; `tokenIn` and `tokenOut` must be different mints; `type` must be `EXACT_INPUT`; `amount` must be a positive integer no larger than 18446744073709551615 (2^64 - 1), with no leading zeros; `slippageTolerance`, if set, must be at least 0.01 because it's forwarded as whole basis points (omit it for automatic slippage); `swapSource` and `enforceExactIn` aren't supported; `recipient` is only accepted when it equals `swapper`; and `integratorFees` takes at most one entry, with whole-number `bips` and a base58 `recipient`.",
+        "enum": [
+          1,
+          10,
+          56,
+          130,
+          137,
+          143,
+          196,
+          324,
+          480,
+          1868,
+          4217,
+          4326,
+          4663,
+          5042,
+          8453,
+          42161,
+          42220,
+          43114,
+          57073,
+          59144,
+          81457,
+          99901,
+          7777777,
+          1301,
+          84532,
+          11155111,
+          501000101
+        ]
+      },
+      "quoteInputToken": {
+        "type": "string",
+        "description": "The token which will be sent, specified by its token address: an EVM hex address, or a base58 Solana mint when the chain ID is Solana. The address family must match the chain ID's VM.",
+        "pattern": "^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$"
+      },
+      "quoteOutputToken": {
+        "type": "string",
+        "description": "The token which will be received, specified by its token address: an EVM hex address, or a base58 Solana mint when the chain ID is Solana. The address family must match the chain ID's VM.",
+        "pattern": "^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$"
+      },
+      "quoteSenderWalletAddress": {
+        "type": "string",
+        "description": "The wallet address which will be used to send the token: an EVM hex address, or a base58 Solana address on Solana quotes. The address family must match the chain ID's VM. Required on every chain except Solana. On Solana it's optional: leave it out for a price-only quote with no `swapTransaction`.",
+        "pattern": "^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$"
       },
       "tokenAmount": {
         "type": "string",
@@ -4483,7 +4747,37 @@
         "type": "object",
         "properties": {
           "chainId": {
-            "$ref": "#/components/schemas/ChainId"
+            "description": "The unique ID of the blockchain. Solana (501000101) is listed while Solana swaps are enabled; its entry has no contract addresses or protocols, and SWAP is its only action.",
+            "type": "number",
+            "enum": [
+              1,
+              10,
+              56,
+              130,
+              137,
+              143,
+              196,
+              324,
+              480,
+              1868,
+              4217,
+              4326,
+              4663,
+              5042,
+              8453,
+              42161,
+              42220,
+              43114,
+              57073,
+              59144,
+              81457,
+              99901,
+              7777777,
+              1301,
+              84532,
+              11155111,
+              501000101
+            ]
           },
           "chainName": {
             "type": "string"
@@ -5059,12 +5353,22 @@
             "$ref": "#/components/schemas/gasFee"
           },
           "swapTransaction": {
-            "allOf": [
+            "oneOf": [
               {
-                "$ref": "#/components/schemas/SwapTransactionResponse"
+                "$ref": "#/components/schemas/EvmSwapTransaction"
+              },
+              {
+                "$ref": "#/components/schemas/SvmSwapTransaction"
               }
             ],
-            "description": "Ready-to-send swap transaction, returned for CLASSIC quotes when no permit signature needs to be embedded in the calldata. That's the case when the request used `x-permit2-disabled: true`, the swapper already holds a valid permit (`permitData` is `null`), or the permit was requested as a transaction (`generatePermitAsTransaction: true`). The returned calldata is built with default settings (`safetyMode: SAFE`, deadline 30 minutes ahead); use `/swap` to customize them. Not returned when `txFailureReasons` is populated; call `/swap` to build the calldata anyway. With `swapSource: \"UNIVERSAL_ROUTER\"` a failed simulation returns a 422 instead of a quote without calldata, except for `TRANSFER_FROM_FAILED` and `SLIPPAGE_TOO_LOW`, which still return calldata. `/swap` is unchanged for these quotes."
+            "discriminator": {
+              "propertyName": "chainType",
+              "mapping": {
+                "evm": "#/components/schemas/EvmSwapTransaction",
+                "solana": "#/components/schemas/SvmSwapTransaction"
+              }
+            },
+            "description": "Ready-to-send swap transaction, discriminated by `chainType`. Partners that never quote Solana can ignore `chainType` and read the EVM fields as before. `evm`: Returned for CLASSIC quotes when no permit signature needs to be embedded in the calldata. That's the case when the request used `x-permit2-disabled: true`, the swapper already holds a valid permit (`permitData` is `null`), or the permit was requested as a transaction (`generatePermitAsTransaction: true`). The returned calldata is built with default settings (`safetyMode: SAFE`, deadline 30 minutes ahead); use `/swap` to customize them. Not returned when `txFailureReasons` is populated; call `/swap` to build the calldata anyway. With `swapSource: \"UNIVERSAL_ROUTER\"` a failed simulation returns a 422 instead of a quote without calldata, except for `TRANSFER_FROM_FAILED` and `SLIPPAGE_TOO_LOW`, which still return calldata. `/swap` is unchanged for these quotes. `solana`: the unsigned Solana transaction; sign it and submit via `/submit`. It's only returned when the request had a `swapper` and was authenticated with an API key, since `/submit` only accepts it from the key that requested the quote. Otherwise the response is still a 200 with the quote and no `swapTransaction`: with no `swapper` (price-only), when the call wasn't made with a valid API key (session-authenticated calls included), when we couldn't record the transaction for `/submit` to verify, when Solana swap execution isn't enabled yet, when a token in the swap is restricted, when an RFQ quote's `expiresAt` is later than the 150 seconds `/submit` accepts its transaction for, or when the venue priced the swap without building a transaction. No `swapGasFee` is returned for Solana."
           },
           "swapGasFee": {
             "allOf": [
@@ -5072,7 +5376,7 @@
                 "$ref": "#/components/schemas/gasFee"
               }
             ],
-            "description": "The estimated gas fee for `swapTransaction`, equal to the `gasFee` that `/swap` would return without gas refresh. Only present when `swapTransaction` is present."
+            "description": "The estimated gas fee for `swapTransaction`, equal to the `gasFee` that `/swap` would return without gas refresh. Only present when `swapTransaction` is present. EVM only; never present on a Solana quote."
           },
           "sponsorshipInfo": {
             "$ref": "#/components/schemas/SponsorshipInfo",
@@ -5406,22 +5710,22 @@
             "$ref": "#/components/schemas/tokenAmount"
           },
           "tokenInChainId": {
-            "$ref": "#/components/schemas/ChainId"
+            "$ref": "#/components/schemas/QuoteChainId"
           },
           "tokenOutChainId": {
-            "$ref": "#/components/schemas/ChainId"
+            "$ref": "#/components/schemas/QuoteChainId"
           },
           "tokenIn": {
-            "$ref": "#/components/schemas/inputToken"
+            "$ref": "#/components/schemas/quoteInputToken"
           },
           "tokenOut": {
-            "$ref": "#/components/schemas/outputToken"
+            "$ref": "#/components/schemas/quoteOutputToken"
           },
           "generatePermitAsTransaction": {
             "$ref": "#/components/schemas/generatePermitAsTransaction"
           },
           "swapper": {
-            "$ref": "#/components/schemas/senderWalletAddress"
+            "$ref": "#/components/schemas/quoteSenderWalletAddress"
           },
           "slippageTolerance": {
             "$ref": "#/components/schemas/slippageTolerance"
@@ -5448,11 +5752,11 @@
             "$ref": "#/components/schemas/PermitAmount"
           },
           "recipient": {
-            "$ref": "#/components/schemas/receiverWalletAddress"
+            "$ref": "#/components/schemas/quoteRecipientWalletAddress"
           },
           "integratorFees": {
             "type": "array",
-            "description": "Optional integrator fees: up to 4 entries, on both UniswapX and classic (Universal Router) routes. Each recipient may appear at most once, and the `bips` summed across all entries must not exceed 500 (5%). Multi-entry fees on a Universal Router route require router version 2.1.1 or later and are exact-input only. Omitting the field or passing an empty array means no integrator fee. Invalid fees return a 400 with `errorCode` `IntegratorFeesTooManyEntriesError`, `IntegratorFeeEntryExceedsMaxError`, `IntegratorFeesTotalExceedsMaxError`, or `InvalidIntegratorFeesError`.",
+            "description": "Optional integrator fees: up to 4 entries, on both UniswapX and classic (Universal Router) routes. Solana requests take at most one entry, with whole-number `bips` and a base58 `recipient`. Each recipient may appear at most once, and the `bips` summed across all entries must not exceed 500 (5%). Multi-entry fees on a Universal Router route require router version 2.1.1 or later and are exact-input only. Omitting the field or passing an empty array means no integrator fee. Invalid fees return a 400 with `errorCode` `IntegratorFeesTooManyEntriesError`, `IntegratorFeeEntryExceedsMaxError`, `IntegratorFeesTotalExceedsMaxError`, or `InvalidIntegratorFeesError`.",
             "items": {
               "$ref": "#/components/schemas/IntegratorFee"
             },
@@ -5491,8 +5795,7 @@
           "tokenInChainId",
           "tokenOutChainId",
           "tokenIn",
-          "tokenOut",
-          "swapper"
+          "tokenOut"
         ]
       },
       "LimitOrderQuoteRequest": {
@@ -6997,6 +7300,7 @@
           "WRAP",
           "UNWRAP",
           "CHAINED",
+          "SVM_SWAP",
           "BRIDGE_SWAP"
         ],
         "description": "The routing for the proposed transaction."
@@ -7311,6 +7615,9 @@
           },
           {
             "$ref": "#/components/schemas/ChainedQuote"
+          },
+          {
+            "$ref": "#/components/schemas/SvmQuote"
           },
           {
             "$ref": "#/components/schemas/BridgeSwapQuote",
@@ -8885,8 +9192,8 @@
           },
           "recipient": {
             "type": "string",
-            "description": "Ethereum address that receives the fee.",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "description": "The address that receives the fee: an EVM hex address, or a base58 Solana address on Solana quotes. The address family must match the request's chain.",
+            "pattern": "^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$"
           }
         },
         "required": [
@@ -12802,6 +13109,269 @@
         "type": "boolean",
         "default": false,
         "description": "Only with swapSource \"UNIVERSAL_ROUTER\". Set it to true when your bridge guarantees how much will arrive; the calldata then checks the router's balance and reverts if it holds less than `amount`. Leave it off if `amount` is just an estimate, or a good fill can revert over a small shortfall. Details: https://developers.uniswap.org/docs/trading/swapping-api/start-building/integration-guide#swapping-funds-already-in-the-universal-router"
+      },
+      "SubmitRequest": {
+        "type": "object",
+        "description": "Flat fields keyed by `chainType`, mirroring `/quote`'s `swapTransaction`. Only `solana` is accepted today; a missing or any other `chainType` is a 400, so an EVM submit is a 400.",
+        "required": [
+          "chainId",
+          "chainType",
+          "signedTransaction",
+          "svmRequestId"
+        ],
+        "properties": {
+          "chainId": {
+            "type": "number",
+            "description": "The unique ID of the blockchain. Accepts EVM chain IDs and `501000101` (Solana), but only Solana is executable today; an EVM chain ID sent with a `solana` body gets a 404.",
+            "enum": [
+              1,
+              10,
+              56,
+              130,
+              137,
+              143,
+              196,
+              324,
+              480,
+              1868,
+              4217,
+              4326,
+              4663,
+              5042,
+              8453,
+              10143,
+              42161,
+              42220,
+              43114,
+              57073,
+              59144,
+              81457,
+              99901,
+              7777777,
+              1301,
+              84532,
+              11155111,
+              501000101
+            ]
+          },
+          "chainType": {
+            "type": "string",
+            "enum": [
+              "solana"
+            ],
+            "description": "Only `solana` is accepted today."
+          },
+          "signedTransaction": {
+            "type": "string",
+            "description": "The base64-encoded signed transaction to submit. At most 2048 characters.",
+            "maxLength": 2048,
+            "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+          },
+          "svmRequestId": {
+            "type": "string",
+            "description": "The svmRequestId from the quote's transaction. Opaque; pass it back unchanged. Distinct from the TAPI requestId on the response.",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "lastValidBlockHeight": {
+            "type": "string",
+            "description": "The `lastValidBlockHeight` returned on the quote's `swapTransaction`, as a decimal integer string. Send it unchanged when the quote returned one, or leave it out; a different value is rejected. A quote that returned `expiresAt` has none, so don't send one.",
+            "maxLength": 20,
+            "pattern": "^[0-9]+$"
+          }
+        }
+      },
+      "SubmitStatus": {
+        "type": "string",
+        "description": "`SUCCESS` is final. `FAILED` is final unless `failureReason` is `UNKNOWN`, which means the transaction may still land.",
+        "enum": [
+          "SUCCESS",
+          "FAILED"
+        ]
+      },
+      "SubmitResponse": {
+        "type": "object",
+        "description": "Flat fields discriminated by `chainType`, mirroring `/quote`'s `swapTransaction`.",
+        "required": [
+          "requestId",
+          "status",
+          "chainType",
+          "svmRequestId"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SubmitStatus"
+          },
+          "chainType": {
+            "type": "string",
+            "enum": [
+              "solana"
+            ],
+            "description": "Which arm's fields follow."
+          },
+          "svmRequestId": {
+            "type": "string",
+            "description": "Solana: the svmRequestId the transaction was submitted under."
+          },
+          "signature": {
+            "type": "string",
+            "description": "Solana: the on-chain transaction signature, when available. Left out when `failureReason` is `EXPIRED` or `NOT_LANDED`, since that transaction never reached the chain."
+          },
+          "slot": {
+            "type": "string",
+            "description": "Solana: the slot the transaction landed in, when available.",
+            "pattern": "^[0-9]+$"
+          },
+          "failureReason": {
+            "type": "string",
+            "enum": [
+              "FAILED_ONCHAIN",
+              "EXPIRED",
+              "NOT_LANDED",
+              "UNKNOWN"
+            ],
+            "description": "Solana: why the submit failed, set only when `status` is `FAILED`. `FAILED_ONCHAIN`: the transaction landed and failed onchain (for example on slippage), and the network fee was paid. `EXPIRED`: it expired before landing, so it can't land and nothing was charged; get a new quote and sign again. `NOT_LANDED`: it was refused before sending, so it never reached the chain and nothing was charged; get a new quote and sign again. `UNKNOWN`: the outcome isn't known yet and the transaction may still land. Resend the same request, which returns the result without running the swap twice. If it's still `UNKNOWN` once a resend is rejected with a 400, look up `signature` onchain when the response has one; get a new quote only once `lastValidBlockHeight` or `expiresAt` has passed and the transaction hasn't landed."
+          }
+        }
+      },
+      "SvmQuote": {
+        "type": "object",
+        "description": "Solana quote returned when the /quote request targets the Solana chain ID. Carried instead of the EVM quote shapes; amounts are raw base-unit strings.",
+        "required": [
+          "chainId",
+          "inputMint",
+          "outputMint",
+          "inAmount",
+          "outAmount"
+        ],
+        "properties": {
+          "chainId": {
+            "type": "number",
+            "description": "Always 501000101 (Solana)."
+          },
+          "swapper": {
+            "type": "string",
+            "description": "The base58 swapper this quote was priced for; empty on price-only quotes."
+          },
+          "inputMint": {
+            "type": "string",
+            "description": "Base58 mint of the token being sent."
+          },
+          "outputMint": {
+            "type": "string",
+            "description": "Base58 mint of the token being received."
+          },
+          "inAmount": {
+            "type": "string",
+            "description": "Raw input amount in base units."
+          },
+          "outAmount": {
+            "type": "string",
+            "description": "Output amount in base units, net of the venue fee and the integrator fee. When the integrator fee is taken in SOL it is paid on top of the input instead, so the swapper receives slightly more than this; the total cost is the same. `appliedFee` describes the fee."
+          },
+          "otherAmountThreshold": {
+            "type": "string",
+            "description": "Worst-case output after slippage, net of the integrator fee."
+          },
+          "priceImpact": {
+            "type": "number",
+            "description": "How far the trade moves the price against the swapper, as a percent, with the same unit and sign as EVM quotes' `priceImpact`: 1.1 means 1.1% worse. Unlike EVM, it can be slightly negative, when the quote beats the market price."
+          },
+          "slippageBps": {
+            "type": "number",
+            "description": "Slippage tolerance applied, in bps."
+          },
+          "appliedFee": {
+            "$ref": "#/components/schemas/SvmAppliedFee"
+          }
+        }
+      },
+      "SvmAppliedFee": {
+        "type": "object",
+        "description": "Integrator fee actually applied to the swap. Present only when the requested integrator fee applied. The fee is taken in SOL, which needs no token account on your fee wallet. If the swapper can't cover it in SOL, it's taken in the output token, which needs your fee wallet to already hold that token's account. If neither works, the quote is served without the fee and this field is absent.",
+        "properties": {
+          "feeBps": {
+            "type": "string",
+            "description": "Applied integrator fee in bps."
+          },
+          "feeMint": {
+            "type": "string",
+            "description": "Base58 mint the integrator fee is collected in: wrapped SOL (paid as native SOL) or the output token."
+          },
+          "feeReceiver": {
+            "type": "string",
+            "description": "Base58 account the integrator fee is paid to."
+          },
+          "feeUsdValue": {
+            "type": "string",
+            "description": "Display-only USD value of the applied fee."
+          },
+          "feeFlat": {
+            "type": "string",
+            "description": "Applied flat fee as a raw integer amount in feeMint's base units. Set only when the fee was taken as a flat amount."
+          }
+        }
+      },
+      "EvmSwapTransaction": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SwapTransactionResponse"
+          },
+          {
+            "type": "object",
+            "required": [
+              "chainType"
+            ],
+            "properties": {
+              "chainType": {
+                "type": "string",
+                "enum": [
+                  "evm"
+                ],
+                "description": "Discriminator for `swapTransaction`; always `evm` on this shape."
+              }
+            }
+          }
+        ],
+        "description": "EVM arm of `swapTransaction`: the `/swap` transaction shape plus `chainType`. `from` is omitted on swapSource \"UNIVERSAL_ROUTER\" (the executing filler is unknown)."
+      },
+      "SvmSwapTransaction": {
+        "type": "object",
+        "description": "Solana arm of `swapTransaction`: the unsigned transaction returned alongside the quote when a swapper is provided (see `swapTransaction` for when it's left out). Sign it with the swapper's key and POST it to /submit before it expires. Some transactions need a second signature, which is added at /submit, so sign only the swapper's signature slot instead of replacing every signature. Exactly one of `lastValidBlockHeight` and `expiresAt` is returned.",
+        "required": [
+          "chainType",
+          "transaction",
+          "svmRequestId"
+        ],
+        "properties": {
+          "chainType": {
+            "type": "string",
+            "enum": [
+              "solana"
+            ],
+            "description": "Discriminator for `swapTransaction`; always `solana` on this shape."
+          },
+          "transaction": {
+            "type": "string",
+            "description": "Base64 unsigned transaction."
+          },
+          "svmRequestId": {
+            "type": "string",
+            "description": "Opaque; pass it back unchanged to /submit as svmRequestId. Distinct from the TAPI requestId on responses."
+          },
+          "lastValidBlockHeight": {
+            "type": "string",
+            "description": "Block height after which the transaction can no longer land, as a decimal integer string. Returned on routes bounded by a block height; pass it to /submit."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Unix timestamp in seconds, as a decimal integer string, after which the quoted price expires and the transaction can no longer land, usually under a minute after the quote. Returned on RFQ routes instead of `lastValidBlockHeight`.",
+            "pattern": "^[0-9]+$"
+          }
+        }
       },
       "MarginEncodeRequest": {
         "type": "object",

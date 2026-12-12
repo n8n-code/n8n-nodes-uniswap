@@ -54,7 +54,7 @@ That's it. No configuration files. No code. It just works.
 ## Resources
 
 <details>
-<summary><b>Swapping</b> (9 operations)</summary>
+<summary><b>Swapping</b> (10 operations)</summary>
 
 - Post Check swap approvals
 - Post Get a quote
@@ -65,6 +65,7 @@ That's it. No configuration files. No code. It just works.
 - Post Get a limit order quote
 - Post Create swap ERC 4337 UserOperation
 - Post Create approval ERC 4337 UserOperation
+- Post Submit a signed transaction
 
 </details>
 
