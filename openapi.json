@@ -2191,10 +2191,11 @@
           {
             "name": "chainId",
             "in": "query",
-            "required": true,
-            "description": "The chain the markets live on.",
+            "required": false,
+            "description": "The chain the markets live on, or several comma-separated (`1,8453`) to list those chains in one order across them. Omit it to list every chain margin serves new positions on. Each row's tokens carry their `chainId`.",
             "schema": {
-              "$ref": "#/components/schemas/ChainId"
+              "type": "string",
+              "pattern": "^\\d+(,\\d+)*$"
             }
           },
           {
@@ -2392,10 +2393,11 @@
           {
             "name": "chainId",
             "in": "query",
-            "required": true,
-            "description": "The chain the positions live on.",
+            "required": false,
+            "description": "The chain the positions live on, or several comma-separated (`1,8453`) to list those chains one after another. Omit it to list every chain margin serves. Across chains, each chain's rows come in its own order and the cursor resumes at the chain it stopped on; a chain that cannot be read fails the request with 503 rather than leaving that chain's positions off the page.",
             "schema": {
-              "$ref": "#/components/schemas/ChainId"
+              "type": "string",
+              "pattern": "^\\d+(,\\d+)*$"
             }
           },
           {
