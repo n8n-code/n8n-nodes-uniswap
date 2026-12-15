@@ -632,7 +632,7 @@ export const swappingDescription: INodeProperties[] = [
 			"displayName": "Quote",
 			"name": "quote",
 			"type": "json",
-			"default": "{\n  \"chainId\": 1,\n  \"destinationChainId\": {},\n  \"input\": {\n    \"maximumAmount\": {}\n  },\n  \"output\": {\n    \"amount\": {},\n    \"recipient\": {},\n    \"minimumAmount\": {}\n  },\n  \"tradeType\": \"EXACT_INPUT\",\n  \"transactionRequest\": {\n    \"to\": {},\n    \"gasLimit\": {},\n    \"chainId\": {},\n    \"maxFeePerGas\": {},\n    \"maxPriorityFeePerGas\": {},\n    \"gasPrice\": {}\n  }\n}",
+			"default": "{\n  \"chainId\": 1,\n  \"destinationChainId\": {},\n  \"input\": {\n    \"maximumAmount\": {}\n  },\n  \"output\": {\n    \"amount\": {},\n    \"recipient\": {},\n    \"minimumAmount\": {}\n  },\n  \"tradeType\": \"EXACT_INPUT\",\n  \"transactionRequest\": {\n    \"to\": {},\n    \"gasLimit\": {},\n    \"chainId\": {},\n    \"maxFeePerGas\": {},\n    \"maxPriorityFeePerGas\": {},\n    \"gasPrice\": {}\n  },\n  \"aggregatedOutputs\": [\n    {\n      \"token\": {},\n      \"amount\": {},\n      \"recipient\": {}\n    }\n  ]\n}",
 			"routing": {
 				"send": {
 					"property": "quote",
@@ -1598,7 +1598,7 @@ export const swappingDescription: INodeProperties[] = [
 			"name": "integratorFees",
 			"type": "json",
 			"default": "[\n  {}\n]",
-			"description": "Optional integrator fees: up to 4 entries, on both UniswapX and classic (Universal Router) routes. Solana requests take at most one entry, with whole-number `bips` and a base58 `recipient`. Each recipient may appear at most once, and the `bips` summed across all entries must not exceed 500 (5%). Multi-entry fees on a Universal Router route require router version 2.1.1 or later and are exact-input only. Omitting the field or passing an empty array means no integrator fee. Invalid fees return a 400 with `errorCode` `IntegratorFeesTooManyEntriesError`, `IntegratorFeeEntryExceedsMaxError`, `IntegratorFeesTotalExceedsMaxError`, or `InvalidIntegratorFeesError`.",
+			"description": "Optional integrator fees: up to 4 entries, on UniswapX and classic (Universal Router) routes and on direct bridges (`BRIDGE` routing). Solana requests take at most one entry, with whole-number `bips` and a base58 `recipient`. Each recipient may appear at most once, and the `bips` summed across all entries must not exceed 500 (5%). Multi-entry fees on a Universal Router route require router version 2.1.1 or later and are exact-input only. On a bridge the fees are paid from the output token on the destination chain, and a bridge that cannot pay them returns no quote. Omitting the field or passing an empty array means no integrator fee. Invalid fees return a 400 with `errorCode` `IntegratorFeesTooManyEntriesError`, `IntegratorFeeEntryExceedsMaxError`, `IntegratorFeesTotalExceedsMaxError`, or `InvalidIntegratorFeesError`.",
 			"routing": {
 				"send": {
 					"property": "integratorFees",
@@ -4330,7 +4330,7 @@ export const swappingDescription: INodeProperties[] = [
 			"displayName": "Quote",
 			"name": "quote",
 			"type": "json",
-			"default": "{\n  \"chainId\": 1,\n  \"destinationChainId\": {},\n  \"input\": {\n    \"maximumAmount\": {}\n  },\n  \"output\": {\n    \"amount\": {},\n    \"recipient\": {},\n    \"minimumAmount\": {}\n  },\n  \"tradeType\": \"EXACT_INPUT\",\n  \"transactionRequest\": {\n    \"to\": {},\n    \"gasLimit\": {},\n    \"chainId\": {},\n    \"maxFeePerGas\": {},\n    \"maxPriorityFeePerGas\": {},\n    \"gasPrice\": {}\n  }\n}",
+			"default": "{\n  \"chainId\": 1,\n  \"destinationChainId\": {},\n  \"input\": {\n    \"maximumAmount\": {}\n  },\n  \"output\": {\n    \"amount\": {},\n    \"recipient\": {},\n    \"minimumAmount\": {}\n  },\n  \"tradeType\": \"EXACT_INPUT\",\n  \"transactionRequest\": {\n    \"to\": {},\n    \"gasLimit\": {},\n    \"chainId\": {},\n    \"maxFeePerGas\": {},\n    \"maxPriorityFeePerGas\": {},\n    \"gasPrice\": {}\n  },\n  \"aggregatedOutputs\": [\n    {\n      \"token\": {},\n      \"amount\": {},\n      \"recipient\": {}\n    }\n  ]\n}",
 			"routing": {
 				"send": {
 					"property": "quote",
