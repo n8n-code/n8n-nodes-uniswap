@@ -4705,13 +4705,11 @@
                 },
                 "fillTxHash": {
                   "$ref": "#/components/schemas/TransactionHash",
-                  "description": "The destination-chain transaction that filled a bridge, once its bridge provider reports the fill. Absent for Across bridges, which carry `swapId` instead.",
-                  "x-internal": true
+                  "description": "The destination-chain transaction that filled a bridge, once its bridge provider reports the fill. Absent for Across bridges, which carry `swapId` instead."
                 },
                 "fillChainId": {
                   "$ref": "#/components/schemas/ChainId",
-                  "description": "The chain of `fillTxHash`.",
-                  "x-internal": true
+                  "description": "The chain of `fillTxHash`."
                 },
                 "sponsorship": {
                   "$ref": "#/components/schemas/SponsorMetadata",
@@ -4907,8 +4905,7 @@
                 "$ref": "#/components/schemas/BridgeQuote"
               },
               {
-                "$ref": "#/components/schemas/BridgeSwapQuote",
-                "x-internal": true
+                "$ref": "#/components/schemas/BridgeSwapQuote"
               }
             ]
           },
@@ -5025,8 +5022,7 @@
                 "$ref": "#/components/schemas/BridgeQuote"
               },
               {
-                "$ref": "#/components/schemas/BridgeSwapQuote",
-                "x-internal": true
+                "$ref": "#/components/schemas/BridgeSwapQuote"
               }
             ]
           },
@@ -5765,8 +5761,7 @@
             "maxItems": 4
           },
           "walletExecutionContext": {
-            "$ref": "#/components/schemas/WalletExecutionContext",
-            "x-internal": true
+            "$ref": "#/components/schemas/WalletExecutionContext"
           },
           "earnIntent": {
             "$ref": "#/components/schemas/EarnIntent",
@@ -7067,10 +7062,9 @@
         ]
       },
       "BridgeSwapQuote": {
-        "x-internal": true,
         "title": "Bridge Swap Quote",
         "type": "object",
-        "description": "A bridge whose fill also runs a swap, so one deposit buys or sells across chains. `output.minimumAmount` is the minimum the recipient receives. Run `deposit` directly where you can. Sent to `/swap`, `/swap_7702` or `/check_approval`, the stored quote is served as issued; a `BATCH` goes only to `/swap_7702`, which rebuilds its approvals from the swapper's current allowances. The request fails if the quote is older than 15 minutes or doesn't match the one `/quote` returned (400). `/swap_5792` and `/swap_4337` do not accept it.",
+        "description": "A bridge whose fill also runs a swap, so one deposit buys or sells across chains. `output.minimumAmount` is the minimum the recipient receives. Run `deposit` directly where you can. Sent to `/swap`, `/swap_7702` or `/check_approval`, the stored quote is served as issued; a `BATCH` goes only to `/swap_7702`, which rebuilds its approvals from the swapper's current allowances. The request fails if the quote is older than 15 minutes or doesn't match the one `/quote` returned (400). `/swap_5792` does not accept it.",
         "properties": {
           "quoteId": {
             "$ref": "#/components/schemas/quoteId"
@@ -7123,6 +7117,13 @@
           },
           "deposit": {
             "$ref": "#/components/schemas/BridgeSwapDeposit"
+          },
+          "aggregatedOutputs": {
+            "type": "array",
+            "description": "Present only when the quote pays integrator fees: the recipient's leg first, then one INTEGRATOR leg per fee in request order. Fees are paid in the bridged token: on the input chain when the trade swaps and then bridges, on the output chain when it bridges and then swaps. A fee leg carries no chain ID, and its token can have the same address as `output.token` on another chain (WETH on OP Stack chains, for example). A fee leg's `amount` is its share of the expected amount it's paid from and `minAmount` its share of the guaranteed one. `output.amount` and `output.minimumAmount` are what the recipient gets after fees.",
+            "items": {
+              "$ref": "#/components/schemas/AggregatedOutput"
+            }
           }
         },
         "required": [
@@ -7141,9 +7142,8 @@
         ]
       },
       "BridgeSwapDeposit": {
-        "x-internal": true,
         "type": "object",
-        "description": "How the swapper starts the trade. A sell is BATCH. A buy from a wallet `walletExecutionContext` declares as EIP-7702 on the origin chain is BATCH, or TRANSACTION when its delegation can't be read; any other buy is TRANSACTION. TRANSACTION: send `transaction`, after approving `approvalSpender` for at least the input amount if set. BATCH: a buy's `calls` reset the allowance to 0 for a token that requires it and approve the deposit's target (an unlimited approval), each only when the wallet's allowance is short, then deposit; a sell's approve (none when selling the chain's native token, which the swap call sends as its `value`), swap, then deposit. Run `calls` as one batch from the swapper's wallet that reverts entirely if any call fails: an EIP-7702 batch with no try or can-revert mode, or `wallet_sendCalls` with `atomicRequired: true`. Do not send them as separate transactions: between calls the swap output sits in the bridge provider's router, where anyone can take it. `/swap_7702` encodes the calls for the Uniswap EIP-7702 delegate; wallets delegated elsewhere run `calls` through their own batch, under the same rule.",
+        "description": "How the swapper starts the trade. A sell is BATCH. A buy from a wallet `walletExecutionContext` declares as EIP-7702 on the origin chain is BATCH, or TRANSACTION when its delegation can't be read; any other buy is TRANSACTION. TRANSACTION: send `transaction`, after approving `approvalSpender` for at least the input amount if set. For a token that requires it, such as USDT on Ethereum, reset a nonzero allowance to 0 first; `/check_approval` returns that reset as `cancel`. BATCH: a buy's `calls` reset the allowance to 0 for a token that requires it and approve the deposit's target (an unlimited approval), each only when the wallet's allowance is short, then deposit; a sell's approve (none when selling the chain's native token, which the swap call sends as its `value`), swap, then deposit. Run `calls` as one batch from the swapper's wallet that reverts entirely if any call fails: an EIP-7702 batch with no try or can-revert mode, or `wallet_sendCalls` with `atomicRequired: true`. Do not send them as separate transactions: between calls the swap output sits in the bridge provider's router, where anyone can take it. `/swap_7702` encodes the calls for the Uniswap EIP-7702 delegate; wallets delegated elsewhere run `calls` through their own batch, under the same rule.",
         "properties": {
           "type": {
             "type": "string",
@@ -7629,8 +7629,7 @@
             "$ref": "#/components/schemas/SvmQuote"
           },
           {
-            "$ref": "#/components/schemas/BridgeSwapQuote",
-            "x-internal": true
+            "$ref": "#/components/schemas/BridgeSwapQuote"
           }
         ]
       },
@@ -7943,8 +7942,7 @@
                 "$ref": "#/components/schemas/BridgeQuote"
               },
               {
-                "$ref": "#/components/schemas/BridgeSwapQuote",
-                "x-internal": true
+                "$ref": "#/components/schemas/BridgeSwapQuote"
               },
               {
                 "$ref": "#/components/schemas/MarginQuoteResponse",
@@ -13539,10 +13537,9 @@
         }
       },
       "bridgeSwapEnabledHeader": {
-        "x-internal": true,
         "name": "x-bridge-swap-enabled",
         "in": "header",
-        "description": "Opts the quote into `BRIDGE_SWAP` routing: a cross-chain trade through one bridge provider where one leg is a Uniswap swap. `BRIDGE_SWAP` and `CHAINED` are separate products: send this header or `x-chained-actions-enabled`, not both. When set to `true`, the request never gets a `CHAINED` quote, even when `BRIDGE_SWAP` can't serve it (for example a swapper outside the rollout, a sell from a wallet without EIP-7702 delegation, an exact-output request, or no route), and with `RELAY` in `bridgeProviders` the response may be a `BRIDGE_SWAP` quote. Direct `BRIDGE` quotes and classic swaps still compete, though a `FASTEST` cross-chain request that could get `BRIDGE_SWAP` runs the full compliance checks. Omitting the header or setting it to `false` never returns `BRIDGE_SWAP`. `BRIDGE_SWAP` is never gas-sponsored.",
+        "description": "Opts the quote into `BRIDGE_SWAP` routing: a cross-chain trade through one bridge provider where one leg is a Uniswap swap. `BRIDGE_SWAP` and `CHAINED` are separate products: send this header or `x-chained-actions-enabled`, not both. When set to `true`, the request never gets a `CHAINED` quote, even when `BRIDGE_SWAP` can't serve it (for example a sell from a wallet without EIP-7702 delegation, an exact-output request, or no route), and with `RELAY` in `bridgeProviders` the response may be a `BRIDGE_SWAP` quote. Direct `BRIDGE` quotes and classic swaps still compete. Omitting the header or setting it to `false` never returns `BRIDGE_SWAP`. `BRIDGE_SWAP` is never gas-sponsored.",
         "required": false,
         "schema": {
           "type": "boolean",

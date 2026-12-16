@@ -837,7 +837,7 @@ export const swappingDescription: INodeProperties[] = [
 		{
 			"displayName": "X Bridge Swap Enabled",
 			"name": "x-bridge-swap-enabled",
-			"description": "Opts the quote into `BRIDGE_SWAP` routing: a cross-chain trade through one bridge provider where one leg is a Uniswap swap. `BRIDGE_SWAP` and `CHAINED` are separate products: send this header or `x-chained-actions-enabled`, not both. When set to `true`, the request never gets a `CHAINED` quote, even when `BRIDGE_SWAP` can't serve it (for example a swapper outside the rollout, a sell from a wallet without EIP-7702 delegation, an exact-output request, or no route), and with `RELAY` in `bridgeProviders` the response may be a `BRIDGE_SWAP` quote. Direct `BRIDGE` quotes and classic swaps still compete, though a `FASTEST` cross-chain request that could get `BRIDGE_SWAP` runs the full compliance checks. Omitting the header or setting it to `false` never returns `BRIDGE_SWAP`. `BRIDGE_SWAP` is never gas-sponsored.",
+			"description": "Opts the quote into `BRIDGE_SWAP` routing: a cross-chain trade through one bridge provider where one leg is a Uniswap swap. `BRIDGE_SWAP` and `CHAINED` are separate products: send this header or `x-chained-actions-enabled`, not both. When set to `true`, the request never gets a `CHAINED` quote, even when `BRIDGE_SWAP` can't serve it (for example a sell from a wallet without EIP-7702 delegation, an exact-output request, or no route), and with `RELAY` in `bridgeProviders` the response may be a `BRIDGE_SWAP` quote. Direct `BRIDGE` quotes and classic swaps still compete. Omitting the header or setting it to `false` never returns `BRIDGE_SWAP`. `BRIDGE_SWAP` is never gas-sponsored.",
 			"default": false,
 			"type": "boolean",
 			"routing": {
