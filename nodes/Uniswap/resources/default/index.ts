@@ -18,7 +18,7 @@ export const defaultDescription: INodeProperties[] = [
 					"name": "Margin Markets",
 					"value": "Margin Markets",
 					"action": "Discover the margin markets a chain can trade",
-					"description": "The market picker's feed. One row per `(exposureToken, counterToken, direction)`, listing every market serving the pair that is open to new positions, a venue's several markets each on their own, under the `marketId` an `open` on `POST /margin/quote` names.\n\n**Indicative by construction, and that is the point.** Rates move every block, so no listing agrees with a quote taken seconds later. The quote re-reads on chain and stamps its bounds into router calldata, so a stale row costs a re-quote and never a bad execution. That is what makes this endpoint cacheable.\n\n**The ceiling is policy, not a promise.** `maxLeverage` comes from the same policy function the quote refuses on, applied to the same liquidation LTV the support check read and the LTV the venue lends at, so the quote never refuses a leverage under it for the ceiling alone. The router checks health at the leverage swap's fill, though, which pays the pool's price up to its slippage bound rather than the oracle mark, so an `open` or a key that raises leverage (`increaseLeverage`, `addEquityAndIncreaseLeverage`, `withdrawEquityAndIncreaseLeverage`) near the ceiling buys only as much as keeps its worst-case fill under it, and `display.leverage` reports the leverage at that fill, while an `addEquityAndDecreaseLeverage` that buys is refused with a 422 `MARGIN_LEVERAGE_EXCEEDS_MAX`. Never recompute it client-side from `lltv`.\n\n**A market's readings follow its USD stablecoin leg.** A venue market is a (collateral, debt) pair, and the same on-chain position is a long of its collateral and a short of its debt, but a USD stablecoin is never the exposure: a volatile collateral against a stablecoin debt is served as its `LONG` row alone, a stablecoin collateral against a volatile debt as its `SHORT` row alone, a stablecoin against a stablecoin as the `LONG` of its collateral, and only a market with no stablecoin leg as both rows. A `SHORT` of a stablecoin against a volatile token would open the volatile token's long, so it is never listed and `POST /margin/quote` refuses it.\n\n**Thin markets are left out unless asked for.** A market that is open to new positions but has less than $100k available to borrow, a token off the chain's tier list of majors, stablecoins and yield-bearing tokens, or a pair a $10k buy or sale moves 1% or more, is thin. It quotes and opens like any other, but a row lists it only when the request sets `includeThinMarkets=true` or names it in `marketIds`, and it carries `thinReasons`. Thin is judged when the market catalogue was last built, at most about 16 minutes before the response, so its `availableBorrowLiquidity`, read live, can disagree with its tag.\n\n**Always paginated**, on the same contract as `GET /orders` and `GET /plans`: `limit` (default and max 20) plus an opaque `cursor` in, `nextCursor` out. There is no unbounded response. Not user-scoped, so there is no `swapper`.\n\n`borrowRate` and `availableBorrowLiquidity` are best-effort per venue and absent rather than zero when unread, since a zero rate and an unread rate are different facts. A venue the quote would refuse (its adapter disallowed on the router, its market identity unreadable, nothing lent against the collateral, or its reserves refusing every open at the block read: a collateral or debt reserve paused, frozen or no longer active, borrowing disabled on the debt, the Aave v4 hub halting the spoke, or the collateral at its supply cap or Aave v4 add cap) is left off the row, and so is an Aave v3 venue whose reserve LTV did not read, since its ceiling cannot be built without it. A row with no venue left is not served.\n\nA failed discovery read is a 503 `MARGIN_MARKET_READ_UNAVAILABLE`, never a 200 with an empty page, and so is a page that a failed Aave v3 reserve read leaves empty.",
+					"description": "The market picker's feed. One row per `(exposureToken, counterToken, direction)`, listing every market serving the pair that is open to new positions, a venue's several markets each on their own, under the `marketId` an `open` on `POST /margin/quote` names.\n\n**Indicative by construction, and that is the point.** Rates move every block, so no listing agrees with a quote taken seconds later. The quote re-reads on chain and stamps its bounds into router calldata, so a stale row costs a re-quote and never a bad execution. That is what makes this endpoint cacheable.\n\n**The ceiling is policy, not a promise.** `maxLeverage` comes from the same policy function the quote refuses on, applied to the same liquidation LTV the support check read and the LTV the venue lends at, so the quote never refuses a leverage under it for the ceiling alone. The router checks health at the leverage swap's fill, though, which pays the pool's price up to its slippage bound rather than the oracle mark, so an `open` or a key that raises leverage (`increaseLeverage`, `addEquityAndIncreaseLeverage`, `withdrawEquityAndIncreaseLeverage`) near the ceiling buys only as much as keeps its worst-case fill under it, and `display.leverage` reports the leverage at that fill, while an `addEquityAndDecreaseLeverage` that buys is refused with a 422 `MARGIN_LEVERAGE_EXCEEDS_MAX`. Never recompute it client-side from `lltv`.\n\n**A market's readings follow its USD stablecoin leg.** A venue market is a (collateral, debt) pair, and the same on-chain position is a long of its collateral and a short of its debt, but a USD stablecoin is never the exposure: a volatile collateral against a stablecoin debt is served as its `LONG` row alone, a stablecoin collateral against a volatile debt as its `SHORT` row alone, a stablecoin against a stablecoin as the `LONG` of its collateral, and only a market with no stablecoin leg as both rows. A `SHORT` of a stablecoin against a volatile token would open the volatile token's long, so it is never listed and `POST /margin/quote` refuses it.\n\n**Thin markets are left out unless asked for.** A market that is open to new positions but has less than $100k available to borrow, a token off the chain's tier list of majors, stablecoins and yield-bearing tokens, or a pair a $10k buy or sale moves 1% or more, is thin. It quotes and opens like any other, but a row lists it only when the request sets `includeThinMarkets=true` or names it in `marketIds`, and it carries `thinReasons`. Thin is judged when the market catalogue was last built, at most about 16 minutes before the response, so its `availableBorrowLiquidity`, read live, can disagree with its tag.\n\n**Always paginated**, on the same contract as `GET /orders` and `GET /plans`: `limit` (default and max 20) plus an opaque `cursor` in, `nextCursor` out. There is no unbounded response. Not user-scoped, so there is no `swapper`.\n\n`borrowRate` and `availableBorrowLiquidity` are best-effort per venue and absent rather than zero when unread, since a zero rate and an unread rate are different facts. A venue the quote would refuse (its adapter disallowed on the router, its market identity unreadable, nothing lent against the collateral, or its reserves refusing every open at the block read: a collateral or debt reserve paused, frozen or no longer active, borrowing disabled on the debt, the Aave v4 hub halting the spoke, or the collateral at its supply cap or Aave v4 add cap) is left off the row, and so is an Aave v3 venue whose reserve LTV did not read, since its ceiling cannot be built without it. A row with no venue left is not served.\n\nA failed discovery read is a 503 `MARGIN_MARKET_READ_UNAVAILABLE`, never a 200 with an empty page, and so is a page that a failed Aave v3 reserve read leaves empty.\n\n**Grouped by base token.** `groupBy=baseToken`, which needs `direction`, serves the page as `groups` instead of `markets`: one group per base token and chain, the base token being a row's `exposureToken`, so one address on two chains is two groups. `limit` then counts groups, defaulting to and capped at 10, and each group carries its first 20 rows in `sort` order, so a page holds at most 200 rows and reads rates for those alone. Groups rank as their first row would under `sort`. Every other filter applies before grouping, and a chain whose catalogue could not be read is left out as on a flat listing across chains. A group none of whose served rows is routable stays on the page with empty `markets`.",
 					"routing": {
 						"request": {
 							"method": "GET",
@@ -246,7 +246,7 @@ export const defaultDescription: INodeProperties[] = [
 		{
 			"displayName": "Cursor",
 			"name": "cursor",
-			"description": "Opaque. Echo `nextCursor` back verbatim, with the same `sort`, to get the following page. A KEYSET cursor over the order `sort` names (see `MarginMarketsResponse`), not an offset. The market catalogue is rebuilt on a timer with fresh liquidity and LTVs, which can re-rank rows, so a client paging across a rebuild can skip or repeat a row. A cursor that is not base64 is a 400 `RequestValidationError`; one that is base64 but does not parse, including one issued for an earlier row order or under another `sort`, is a 400 `MARGIN_INVALID_CURSOR`. Neither restarts at page one, which would loop a client forever.",
+			"description": "Opaque. Echo `nextCursor` back verbatim, with the same `sort`, to get the following page. A KEYSET cursor over the order `sort` names (see `MarginMarketsResponse`), not an offset. The market catalogue is rebuilt on a timer with fresh liquidity and LTVs, which can re-rank rows, so a client paging across a rebuild can skip or repeat a row. A cursor that is not base64 is a 400 `RequestValidationError`; one that is base64 but does not parse, including one issued for an earlier row order or under another `sort`, is a 400 `MARGIN_INVALID_CURSOR`. Neither restarts at page one, which would loop a client forever. Send the same `groupBy` too: a grouped page's `nextCursor` pages its groups. A group's `pairsCursor` is the `nextCursor` an ungrouped page with `chainId` set to the group's chain, `exposureToken` to its base token and the same other filters would issue after the group's rows, so send it on that request.",
 			"default": "",
 			"type": "string",
 			"routing": {
@@ -271,7 +271,7 @@ export const defaultDescription: INodeProperties[] = [
 		{
 			"displayName": "Limit",
 			"name": "limit",
-			"description": "Rows per page. Defaults to 20 and caps at 20, matching `GET /orders` and `GET /plans`, so a client that already pages those needs no second set of rules. **Every** response is bounded whether or not a caller asks: nothing about this endpoint limits its own size, and the row count grows whenever the service starts serving a market.",
+			"description": "Rows per page, or groups per page when `groupBy` is set. Defaults to 20 and caps at 20, matching `GET /orders` and `GET /plans`, so a client that already pages those needs no second set of rules; a grouped page defaults to and caps at 5 groups. **Every** response is bounded whether or not a caller asks: nothing about this endpoint limits its own size, and the row count grows whenever the service starts serving a market.",
 			"default": 20,
 			"type": "number",
 			"routing": {
@@ -388,6 +388,37 @@ export const defaultDescription: INodeProperties[] = [
 				"send": {
 					"type": "query",
 					"property": "sort",
+					"value": "={{ $value }}",
+					"propertyInDotNotation": false
+				}
+			},
+			"displayOptions": {
+				"show": {
+					"resource": [
+						"Default"
+					],
+					"operation": [
+						"Margin Markets"
+					]
+				}
+			}
+		},
+		{
+			"displayName": "Group By",
+			"name": "groupBy",
+			"description": "`baseToken` serves the page as `groups` of rows by base token (see `MarginMarketGroup`) instead of flat `markets`, with `limit` counting groups. Requires `direction`, so each group and its `summary` cover one side. Absent serves flat rows exactly as before. Send the same value on every page. Any other value is a 400.",
+			"default": "baseToken",
+			"type": "options",
+			"options": [
+				{
+					"name": "Base Token",
+					"value": "baseToken"
+				}
+			],
+			"routing": {
+				"send": {
+					"type": "query",
+					"property": "groupBy",
 					"value": "={{ $value }}",
 					"propertyInDotNotation": false
 				}
